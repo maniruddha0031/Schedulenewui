@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schedule Insights V5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>if(window.parent!==window)document.documentElement.classList.add("embed");try{const t=localStorage.getItem("si-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<!--
+  Schedule Insights V5 (profile menu flag "Enable Schedule_Insight_V5", default off).
+  Same layout model as Zip Inventory Insights: KPI strip + labor % card with a
+  Target mode, What's Going Well / Needs Action (Store | Regional), category
+  tiles on the left and an issue feed with What to check, a breakdown bar and
+  collapsible What to do / Who's affected lists. Schedule data only: the week
+  of Sep 1 - 7, 2026, the same problems and fixes as Schedule Insights V4.
+-->
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EDF2F9; --surface:#FFFFFF; --soft:#F7F9FC; --sunken:#EDF1F6;
+  --line:#DDE3EC; --line-2:#E9EDF3;
+  --ink:#172033; --ink-2:#475569; --ink-3:#64748B; --ink-4:#94A3B8;
+  --blue:#1F5BD6; --blue-soft:#EAF1FE; --blue-line:#C3D5FA; --blue-ic:#2563EB;
+  --green:#1E8A3E; --green-soft:#EAF7EE; --green-line:#BFE4C9; --green-ic:#16A34A;
+  --red:#C62830; --red-soft:#FDEDEE; --red-line:#F4C3C7; --red-ic:#E5484D;
+  --orange:#C2560A; --orange-soft:#FFF1E6; --orange-line:#F7D0AE; --orange-ic:#F59E0B;
+  --yellow:#8A6400; --yellow-soft:#FEF8DA; --yellow-line:#F0DD8C; --yellow-ic:#E6A30B;
+  --purple:#6D28D9; --purple-soft:#F1EBFE; --purple-line:#D9C8FB; --purple-ic:#7C3AED;
+  --well-bg:#F0FAF3; --wrong-bg:#FFF3F3; --on-ac:#FFFFFF;
+  --seg1:#2F6BE6; --seg2:#F59E0B; --seg3:#E5484D; --seg4:#7C3AED; --seg5:#0E9F8E;
+  --shadow-sm:0 1px 2px rgba(20,26,43,.06);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0C111C; --surface:#141B2A; --soft:#182033; --sunken:#0F1522;
+  --line:#263049; --line-2:#1E273A;
+  --ink:#EDF1F8; --ink-2:#B7C0D2; --ink-3:#8791A6; --ink-4:#6B768C;
+  --blue:#7EA8FF; --blue-soft:#17264A; --blue-line:#2A4277;
+  --green:#5FD38A; --green-soft:#132C21; --green-line:#24503A;
+  --red:#FF8088; --red-soft:#341A21; --red-line:#5C2A33;
+  --orange:#FFA765; --orange-soft:#33220F; --orange-line:#5C3A1C;
+  --yellow:#F2CA4E; --yellow-soft:#302810; --yellow-line:#5A4A1B;
+  --purple:#B79BFF; --purple-soft:#241A3F; --purple-line:#3E2E6B;
+  --well-bg:#10241A; --wrong-bg:#2B161B; --on-ac:#0C111C;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0C111C; --surface:#141B2A; --soft:#182033; --sunken:#0F1522;
+  --line:#263049; --line-2:#1E273A;
+  --ink:#EDF1F8; --ink-2:#B7C0D2; --ink-3:#8791A6; --ink-4:#6B768C;
+  --blue:#7EA8FF; --blue-soft:#17264A; --blue-line:#2A4277;
+  --green:#5FD38A; --green-soft:#132C21; --green-line:#24503A;
+  --red:#FF8088; --red-soft:#341A21; --red-line:#5C2A33;
+  --orange:#FFA765; --orange-soft:#33220F; --orange-line:#5C3A1C;
+  --yellow:#F2CA4E; --yellow-soft:#302810; --yellow-line:#5A4A1B;
+  --purple:#B79BFF; --purple-soft:#241A3F; --purple-line:#3E2E6B;
+  --well-bg:#10241A; --wrong-bg:#2B161B; --on-ac:#0C111C;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+}}
+/* severity tiers */
+.t-red{--tc:var(--red);--tc-soft:var(--red-soft);--tc-line:var(--red-line);--tc-ic:var(--red-ic)}
+.t-orange{--tc:var(--orange);--tc-soft:var(--orange-soft);--tc-line:var(--orange-line);--tc-ic:var(--orange-ic)}
+.t-yellow{--tc:var(--yellow);--tc-soft:var(--yellow-soft);--tc-line:var(--yellow-line);--tc-ic:var(--yellow-ic)}
+.t-purple{--tc:var(--purple);--tc-soft:var(--purple-soft);--tc-line:var(--purple-line);--tc-ic:var(--purple-ic)}
+.t-blue{--tc:var(--blue);--tc-soft:var(--blue-soft);--tc-line:var(--blue-line);--tc-ic:var(--blue-ic)}
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+html.embed body{background:transparent}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.wrap{padding:20px max(20px,env(safe-area-inset-left,0px)) 20px}
+html.embed .wrap{padding:0 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ===================== FILTER BAR ===================== */
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px}
+.db-l,.db-r{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.db-l label{font-weight:600;font-size:13px}
+.db-f{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px;color:var(--ink)}
+.db-f svg{color:var(--ink-3)}
+select.db-f{padding-right:6px}
+.db-sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.db-apply{height:30px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--sunken);color:var(--ink-4);font-weight:600;font-size:13px}
+.db-apply:not(:disabled){background:var(--blue-ic);border-color:var(--blue-ic);color:#fff}
+.db-r .meta{font-size:12.5px;color:var(--ink-4)}
+.db-ref{display:inline-flex;align-items:center;gap:6px;height:32px;border:1px solid var(--line);background:var(--surface);color:var(--blue);font-weight:600;font-size:13.5px;border-radius:9px;padding:0 12px}
+.db-ref:hover{border-color:var(--blue-line);background:var(--blue-soft)}
+
+/* ===================== SUMMARY: KPI strip + labor card ===================== */
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:14px;align-items:stretch;padding:10px 10px 10px 14px;margin-bottom:12px}
+.kstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:4px 0}
+.ki{display:flex;gap:12px;align-items:flex-start;padding:2px 16px;border-left:1px solid var(--line);min-width:0}
+.ki:first-child{border-left:0;padding-left:4px}
+.ki-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;background:var(--kc);margin-top:12px}
+.ki.k-green{--kc:#16A34A}.ki.k-red{--kc:#E5484D}.ki.k-amber{--kc:#F59E0B}.ki.k-purple{--kc:#7C3AED}.ki.k-blue{--kc:#2563EB}
+.ki-tx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ki-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.ki-v{font-size:19px;font-weight:700;line-height:1.15}
+.ki-p{align-self:flex-start;font-size:11.5px;font-weight:600;line-height:1;padding:3px 6px;border-radius:6px;border:1px solid var(--line);color:var(--ink);background:var(--soft);white-space:nowrap}
+.ki-p.p-up{color:var(--green);background:var(--green-soft);border-color:var(--green-line)}
+.ki-p.p-down{color:var(--red);background:var(--red-soft);border-color:var(--red-line)}
+.ki-b{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.lc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:stretch;background:var(--well-bg);border:1px solid var(--green-line);border-radius:14px;padding:10px 10px 10px 16px}
+.lc-main{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.lc-top{display:flex;align-items:center;gap:10px}
+.lc-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.lc-pill{font-size:11.5px;font-weight:600;line-height:1;padding:3px 6px;border-radius:6px;border:1px solid var(--green-line);color:var(--green);background:var(--surface)}
+.lc-pill.bad{border-color:var(--red-line);color:var(--red)}
+.lc-tg{display:inline-flex;align-items:center;gap:7px;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--ink-3);background:none;border:0;padding:2px 0}
+.lc-sw{position:relative;width:30px;height:17px;border-radius:999px;background:#CBD3DF;transition:background .15s;flex:none}
+.lc-sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.lc-tg[aria-checked="true"] .lc-sw{background:var(--green-ic)}
+.lc-tg[aria-checked="true"] .lc-sw::after{transform:translateX(13px)}
+.lc-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lc-v{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.lc-s{font-size:12.5px;color:var(--ink-3)}
+.lc-to{font-size:22px;font-weight:700;color:var(--green)}
+.lc-gap{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#fff;background:#16A34A;border-radius:999px;padding:4px 10px;align-self:center}
+.lc-gap.ok{background:var(--green-soft);color:var(--green)}
+.lc-msg{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--green-line);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45;color:var(--ink-2);min-width:0}
+.lc-msg b.g{color:var(--green)}
+.lc-msg small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:4px}
+.lc-msg .okic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;background:#16A34A;color:#fff}
+/* going-well variant: value -> lowest day */
+.lc-pair{display:flex;align-items:center;gap:18px}
+.lc-pair .lc-v{font-size:28px;color:var(--blue)}
+.lc-pair .lc-v.g{color:var(--green)}
+.lc-pair>svg{color:var(--ink-4)}
+/* target slider */
+.tg-box{display:flex;flex-direction:column;justify-content:center;gap:6px;background:var(--surface);border:1px solid var(--green-line);border-radius:10px;padding:10px 14px;min-width:0}
+.tg-h{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+.tg-h b{color:var(--green);font-size:15px}
+.tg-box input[type=range]{width:100%;accent-color:#16A34A;margin:2px 0}
+.tg-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-4)}
+
+/* ===================== SECTION TABS ===================== */
+.tabs{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.tb{display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 14px;min-height:50px;box-shadow:var(--shadow-sm);transition:border-color .15s,background .15s,box-shadow .15s}
+.tb-ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none}
+.tb-l{font-size:15px;font-weight:700}
+.tb-n{min-width:26px;height:26px;padding:0 8px;border-radius:999px;display:grid;place-items:center;font-size:13.5px;font-weight:700}
+.tb.well .tb-ic{background:var(--green-soft);color:var(--green)}
+.tb.well .tb-n{margin-left:auto;background:var(--green-soft);color:var(--green)}
+.tb.well:hover{border-color:var(--green-line)}
+.tb.well[aria-selected="true"]{background:var(--well-bg);border:1.5px solid var(--green-ic);box-shadow:0 0 0 3px color-mix(in srgb,var(--green-ic) 14%,transparent)}
+.tb.well[aria-selected="true"] .tb-l{color:var(--green)}
+.tb.well[aria-selected="true"] .tb-ic{background:#16A34A;color:#fff}
+.tb.need .tb-ic{background:var(--red-soft);color:var(--red)}
+.tb.need .tb-n{background:var(--red-soft);color:var(--red)}
+.tb.need:hover{border-color:var(--red-line)}
+.tb.need[aria-selected="true"]{background:var(--wrong-bg);border:1.5px solid var(--red-ic);box-shadow:0 0 0 3px color-mix(in srgb,var(--red-ic) 12%,transparent)}
+.tb.need[aria-selected="true"] .tb-l{color:var(--red)}
+.tb.need[aria-selected="true"] .tb-ic{background:#E5484D;color:#fff}
+.tb.need[aria-selected="true"] .tb-n{background:var(--surface)}
+.scope{margin-left:auto;display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--sunken)}
+.scope [role=tab]{display:inline-flex;align-items:center;gap:8px;border:0;background:none;border-radius:7px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--ink-3)}
+.scope [role=tab] i{font-style:normal;font-size:11.5px;color:var(--red)}
+.scope [role=tab][aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+
+.view{display:none}
+.view.on{display:block;animation:in .2s ease}
+@keyframes in{from{opacity:0}to{opacity:1}}
+
+/* ===================== NEEDS ACTION ===================== */
+.na{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;height:var(--na-h,720px)}
+.na>*{min-height:0}
+.tiles{padding:8px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:8px}
+.tl-cat{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tc);background:var(--tc-soft);border-radius:8px;padding:8px 10px;margin-top:4px}
+.tl-cat:first-child{margin-top:0}
+.tl{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
+.tl:hover{border-color:color-mix(in srgb,var(--tc) 45%,var(--line))}
+.tl[aria-current="true"]{border:2px solid var(--tc-ic);padding:11px 13px}
+.tl-t{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.tl.solved .tl-t{text-decoration:line-through;color:var(--ink-3)}
+.tl-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 2px}
+.tl-k b{display:block;font-size:15px;font-weight:700;line-height:1.2;color:var(--red)}
+.tl-k small{display:block;font-size:11px;color:var(--ink-4)}
+.tl-h{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-4);margin:10px 0 4px;padding-top:10px;border-top:1px dashed var(--line-2)}
+.tl-r{display:flex;gap:8px;font-size:12.5px;padding:3px 0;color:var(--ink-2)}
+.tl-r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-r b{font-weight:600;color:var(--ink-2)}
+
+.feed{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:12px;border-radius:14px;padding-bottom:2px}
+.grp{flex:none;overflow:hidden;scroll-margin-top:0}
+.g-h{display:flex;align-items:center;gap:12px;padding:10px 14px;background:color-mix(in srgb,var(--tc-soft) 70%,var(--surface));border-bottom:1px solid var(--line-2)}
+.g-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--tc-ic);color:#fff}
+.g-t b{display:block;font-size:15px;font-weight:700;line-height:1.25}
+.g-t small{font-size:12px;color:var(--ink-3)}
+.g-amt{margin-left:auto;font-size:14px;font-weight:700;color:var(--tc);text-align:right}
+.g-amt span{font-weight:500}
+.g-tg{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink-3);flex:none}
+.g-tg:hover{color:var(--ink)}
+.g-tg svg{transition:transform .2s}
+.grp.closed .g-tg svg{transform:rotate(-90deg)}
+.grp.closed .g-b{display:none}
+.grp.closed .g-h{border-bottom:0}
+
+.iss{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px 24px;padding:18px 20px 16px;border-left:4px solid var(--tc);background:linear-gradient(180deg,color-mix(in srgb,var(--tc-soft) 60%,var(--surface)) 0%,var(--surface) 100%)}
+.iss h3{margin:0;font-size:21px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.iss>div>p{margin:8px 0 0;font-size:14.5px;color:var(--ink-2)}
+.big{display:flex;flex-wrap:wrap;gap:10px 44px;margin-top:14px}
+.big b{display:block;font-size:24px;font-weight:700;line-height:1.15;color:var(--orange)}
+.big div:first-child b{color:var(--red)}
+.big span{display:block;font-size:13.5px;color:var(--ink-2)}
+.brk{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.brk-l{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-3)}
+.brk-bar{display:flex;gap:2px;width:120px;height:9px;border-radius:9px;overflow:hidden;background:var(--sunken)}
+.brk-bar i{display:block;height:100%}
+.brk-k{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);padding:2px 6px;border-radius:6px}
+.brk-k:hover{background:var(--tc-soft)}
+.brk-k i{width:9px;height:9px;border-radius:2px;flex:none}
+.brk-k b{font-weight:700;color:var(--ink)}
+.brk-k em{font-style:normal;color:var(--ink-4)}
+.chk-box{align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.chk-h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);margin-bottom:6px}
+.chk-box ol{list-style:none;margin:0;padding:0;counter-reset:c}
+.chk-box li{counter-increment:c;display:flex;gap:9px;font-size:13px;line-height:1.4;color:var(--ink-2);padding:4px 0}
+.chk-box li::before{content:counter(c);width:18px;height:18px;border-radius:50%;background:var(--sunken);color:var(--ink-3);font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+
+details.more{border-top:1px solid var(--line-2);background:var(--soft)}
+details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 20px;font-weight:600;font-size:14px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:hover{background:var(--sunken)}
+details.more>summary .caret{transition:transform .2s;color:var(--ink-3)}
+details.more[open]>summary .caret{transform:rotate(90deg)}
+details.more>summary .pv{font-weight:400;font-size:13px;color:var(--ink-3);margin-left:6px}
+details.more>summary .pv b{font-weight:500;color:var(--green)}
+.tasks{padding:0 14px 12px;display:flex;flex-direction:column;gap:6px}
+.task{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+.task:hover{border-color:var(--blue-line)}
+.chk{appearance:none;width:18px;height:18px;margin:2px 0 0;border:1.5px solid var(--ink-4);border-radius:5px;display:grid;place-items:center;cursor:pointer;background:var(--surface)}
+.chk:hover{border-color:var(--blue)}
+.chk:checked{background:#16A34A;border-color:#16A34A}
+.chk:checked::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.tk-t{font-weight:600;font-size:14px;line-height:1.4}
+.tk-d{grid-column:2;font-size:12.5px;color:var(--ink-3)}
+.tk-v{grid-column:3;grid-row:1 / span 2;font-weight:700;font-size:13.5px;white-space:nowrap;color:var(--green);text-align:right}
+.task .chk,.lvr .chk{grid-row:1 / span 2}
+.tk-v small{display:block;font-weight:500;font-size:11.5px;color:var(--ink-4)}
+.tk-v.nv{color:var(--ink-3);font-weight:600;font-size:12.5px}
+.task.done .tk-t{text-decoration:line-through;color:var(--ink-3)}
+.task.done .tk-v{color:var(--ink-4)}
+.tk-gh{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);padding:6px 2px 0}
+.ppl{margin:0 14px 12px;border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--surface)}
+.ptbl{width:100%;min-width:640px;border-collapse:collapse;font-size:13.5px}
+.ptbl th{text-align:left;font-size:12px;font-weight:600;color:var(--ink-3);background:var(--soft);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptbl td{padding:8px 12px;border-bottom:1px solid var(--line-2);vertical-align:top;color:var(--ink-2)}
+.ptbl tr:last-child td{border-bottom:0}
+.ptbl td.r,.ptbl th.r{text-align:right;white-space:nowrap}
+.ptbl .cost{font-weight:600;color:var(--red)}
+.ptbl .cost.nt{color:var(--ink-3);font-weight:500}
+.nm{display:flex;align-items:center;gap:9px;font-weight:600;color:var(--ink);white-space:nowrap}
+.nm i{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:700;color:#fff}
+.nm small{display:block;font-weight:500;font-size:11.5px;color:var(--ink-3)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--tc-soft);color:var(--tc);border:1px solid var(--tc-line);white-space:nowrap;margin-bottom:2px}
+.ppl-n{margin:-4px 14px 12px;font-size:12.5px;color:var(--ink-3)}
+.feed-end{flex:none;text-align:center;font-size:13px;color:var(--ink-4);padding:4px 0 8px}
+
+/* ===================== GOING WELL ===================== */
+.wg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.wgc{overflow:hidden}
+.wgc-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line-2)}
+.wgc-h b{font-size:15px;font-weight:700}
+.wgc-h .meta{margin-left:auto;font-size:12.5px;color:var(--ink-4)}
+.wgc-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--well-bg);color:var(--green)}
+.wgi{display:flex;gap:12px;padding:14px 16px}
+.wgi+.wgi{border-top:1px solid var(--line-2)}
+.wgi .ck{width:22px;height:22px;flex:none;border-radius:50%;background:var(--well-bg);color:var(--green);display:grid;place-items:center;margin-top:1px}
+.wgi>div{min-width:0;flex:1}
+.wgi em{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--green)}
+.wgi b.t{display:block;font-size:14.5px;font-weight:600;line-height:1.35;margin-top:2px}
+.wgi p{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--ink-3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:5px 10px;min-width:70px;background:var(--surface)}
+.chip small{display:block;font-size:11px;color:var(--ink-3)}
+.chip b{display:block;font-size:14.5px;font-weight:700}
+.chip.hi{background:var(--green-soft);border-color:var(--green-line)}
+.chip.hi small{color:var(--green)}
+.mt{margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px;width:100%;border-collapse:separate;border-spacing:0}
+.mt th{font-size:11.5px;font-weight:600;color:var(--ink-3);background:var(--soft);padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line-2)}
+.mt tr:last-child td{border-bottom:0}
+.mt tr.hi td{background:var(--green-soft);font-weight:600}
+.ml{margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ml div{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;font-size:13px}
+.ml div+div{border-top:1px solid var(--line-2)}
+.ml div b{font-weight:600}
+.ml div span{color:var(--ink-2)}
+
+/* ===================== TARGET MODE ===================== */
+.tgv{padding:16px 18px 18px}
+.tg-head{font-size:14.5px;color:var(--ink-2)}
+.tg-head .amt{font-size:26px;font-weight:700;color:var(--green);margin-right:10px;vertical-align:-2px}
+.tg-head b{color:var(--ink)}
+.tg-band{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 14px;padding:9px 14px;border-radius:9px;background:var(--sunken);font-size:13.5px;color:var(--ink-2)}
+.tg-band b{color:var(--ink)}
+.tg-band .bar{flex:1;min-width:160px;height:7px;border-radius:9px;background:var(--surface);overflow:hidden}
+.tg-band .bar i{display:block;height:100%;width:0;background:#16A34A;border-radius:9px;transition:width .3s}
+.tg-band.ok{background:var(--green-soft);color:var(--green)}
+.tg-band.ok b{color:var(--green)}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.lvc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.lvc-h{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--tc-soft);border-bottom:1px solid var(--tc-line)}
+.lvc-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--tc-ic);color:#fff}
+.lvc-h b{display:block;font-size:14.5px;font-weight:700;line-height:1.3}
+.lvc-h small{display:block;font-size:12px;color:var(--ink-3)}
+.lvc-h .tot{margin-left:auto;text-align:right;flex:none}
+.lvc-h .tot b{font-size:17px;color:var(--green)}
+.lvc-list{max-height:440px;overflow-y:auto;scrollbar-width:thin}
+.lvr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:10px 14px;cursor:pointer}
+.lvr+.lvr{border-top:1px solid var(--line-2)}
+.lvr:hover{background:var(--soft)}
+.lvr .tk-t{font-size:13.5px}
+.lvr.on{background:color-mix(in srgb,var(--green-soft) 60%,var(--surface))}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;transition:.25s;pointer-events:none;z-index:70;display:flex;gap:12px;align-items:center}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:var(--blue);font-weight:700;padding:0}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width:1500px){.top{grid-template-columns:1fr}.iss{grid-template-columns:minmax(0,1fr) 260px}}
+@media (max-width:1180px){.wg,.lv{grid-template-columns:1fr}.iss{grid-template-columns:1fr}.kstrip{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.ki:nth-child(3){border-left:0;padding-left:4px}}
+@media (max-width:900px){
+  .tabs{grid-template-columns:1fr}
+  .na{grid-template-columns:1fr;height:auto}
+  .tiles{flex-direction:row;overflow-x:auto;max-height:none}
+  .tiles .tl-cat{display:none}
+  .tiles .tl{flex:0 0 240px}
+  .feed{height:var(--na-h,640px)}
+  .lc{grid-template-columns:1fr}
+}
+@media (max-width:560px){.wrap{padding:12px 16px}.kstrip{grid-template-columns:1fr}.ki{border-left:0!important;padding-left:4px}.big{gap:10px 24px}.scope [role=tab]{padding:5px 8px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- filter bar -->
+  <section class="dbar card" aria-label="Filters">
+    <div class="db-l">
+      <label for="wkBtn">Week</label>
+      <button class="db-f num" id="wkBtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>09/01/2026 – 09/07/2026</button>
+      <span class="db-sep"></span>
+      <label for="cmpSel">Compare to</label>
+      <select class="db-f" id="cmpSel"><option value="lw">Last week</option><option value="ly">Last year</option></select>
+      <label for="schSel">Schedule</label>
+      <select class="db-f" id="schSel"><option>Published</option><option>Draft</option></select>
+      <button class="db-apply" id="apply" type="button" disabled>Apply</button>
+    </div>
+    <div class="db-r">
+      <span class="meta">Last updated 7:04 PM</span>
+      <button class="db-ref" id="refresh" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button>
+    </div>
+  </section>
+
+  <!-- KPI strip + scheduled labor card -->
+  <section class="top card" aria-label="This week">
+    <div class="kstrip" id="kstrip"></div>
+    <div class="lc" id="lc"></div>
+  </section>
+
+  <!-- What's Going Well | Needs Action -->
+  <div id="normal">
+    <nav class="tabs" role="tablist" aria-label="Insight sections">
+      <button class="tb well" role="tab" id="tbWell" data-v="well" aria-selected="false" aria-controls="v-well">
+        <span class="tb-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="tb-l">What's Going Well</span><span class="tb-n num" id="wellN"></span>
+      </button>
+      <div class="tb need" role="tab" id="tbNeed" data-v="need" aria-selected="true" aria-controls="v-need" tabindex="0">
+        <span class="tb-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+        <span class="tb-l">Needs Action</span><span class="tb-n num" id="needN"></span>
+        <span class="scope" role="tablist" aria-label="Scope">
+          <button type="button" role="tab" data-s="store" aria-selected="true">Store <i class="num" id="nStore"></i></button>
+          <button type="button" role="tab" data-s="region" aria-selected="false">Regional <i class="num" id="nRegion"></i></button>
+        </span>
+      </div>
+    </nav>
+
+    <section class="view" id="v-well" role="tabpanel" aria-label="What's going well"><div class="wg" id="wellGrid"></div></section>
+
+    <section class="view on" id="v-need" role="tabpanel" aria-label="Needs action">
+      <div class="na" id="na">
+        <div class="tiles card" id="tiles" aria-label="Issues"></div>
+        <div class="feed" id="feed" tabindex="0" aria-label="Issue details"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Target mode -->
+  <section class="tgv card" id="v-target" hidden aria-label="Reach a labor target"></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+/* ---------- host page (index.html): theme, height, viewport and toasts ---------- */
+const EMBED=window.parent!==window;
+const toHost=m=>{if(EMBED)parent.postMessage(m,"*")};
+let hostVP=null;
+addEventListener("message",e=>{
+  if(e.source!==parent)return;
+  const d=e.data||{};
+  if(d.type==="si-theme")document.documentElement.setAttribute("data-theme",d.theme==="dark"?"dark":"light");
+  else if(d.type==="si-v3-undo")undoLast();
+  else if(d.type==="si-v3-viewport"){hostVP={vh:+d.vh||0,top:+d.top||0};sizeNa()}
+});
+function postHeight(){toHost({type:"si-v3-height",h:Math.ceil(document.body.getBoundingClientRect().height)})}
+
+/* ---------- schedule data (same week, problems and fixes as Schedule Insights V4) ---------- */
+const SALES=58400, TARGET=20, SCHED_LABOR=14036.03, HIDDEN_PAY=644.87, AVG_RATE=16.75;
+const money=(n,dec)=>"$"+(+n).toLocaleString("en-US",{minimumFractionDigits:dec?2:0,maximumFractionDigits:dec?2:0});
+const pctOf=n=>(n/SALES*100).toFixed(2)+"%";
+const neg=s=>`<span class="neg">${s}</span>`;
+const OT='<span class="ct ct-ot">Daily OT</span>', WOT='<span class="ct ct-ot">Weekly OT</span>', OFFER='<span class="ct ct-offer">OT if approved</span>';
+
+/* One card per cost driver, most urgent first: legal risks and setup gaps
+   that make labor % wrong come first, then the biggest savings.
+   head: "cost" / "pct" cells are filled live from what is still open. */
+const PROBS=[
+ {id:"law",tier:"t-red",cost:128,days:["Fri","Sat","Sun"],
+  head:[["cost","Premiums owed","Meal-break premiums $46.00 · 7th-day premium $82.00"],["pct","Of labor cost","Premiums as a share of forecast sales"],["2","Minor-law breaches","No premium, but each one is a fine risk"]],
+  parts:[["Minor rules","2","Mia Lee, Noah Davis · fine risk"],["Meal breaks","$46","1 hr premium per shift"],["Seventh day","$82","Mei Tanaka · 1.5× on her first 8 hrs"]],
+  people:[["Mia Lee","Age 16 · Fri 11:15 AM – 4:20 PM · 5.08 hrs on a school day (limit 4)"],["Noah Davis","Age 17 · Sun 5:30 PM – 12:25 AM · past the 10:00 PM limit"],["Daniel Reyes","GM · $24.00/hr · Sat 7:00 AM – 5:25 PM with no 2nd meal break · $24.00 premium"],["Omar Haddad","AM · $22.00/hr · Sun 2:45 PM – 12:45 AM with no 2nd meal break · $22.00 premium"],["Mei Tanaka","Shift Leader · $20.50/hr · 7th day in a row on Sun · 8 hrs × $20.50 × 0.5 = $82.00"]],
+  note:"California rules for 085 - Del Mar. Premiums are what the schedule owes if it runs as built. Minor-law breaches carry no premium but are a fine risk, so they are fixed first.",
+  tables:[{t:"Labor-law risks and what they cost",h:["Employee","Day","Shift","Rule","Formula","Cost","Fix"],r:[
+   ["Mia Lee (16)","Fri","11:15 AM – 4:20 PM","Minor: max 4 hrs on a school day",'<span class="ct ct-law">Fine risk</span>',"—","End at 3:15 PM"],
+   ["Noah Davis (17)","Sun","5:30 PM – 12:25 AM","Minor: not after 10:00 PM",'<span class="ct ct-law">Fine risk</span>',"—","End at 10:00 PM"],
+   ["Daniel Reyes","Sat","7:00 AM – 5:25 PM","2nd meal break missing","1 hr × $24.00",neg("$24.00"),"Cut to 8 hrs or add a break"],
+   ["Omar Haddad","Sun","2:45 PM – 12:45 AM","2nd meal break missing","1 hr × $22.00",neg("$22.00"),"Cut to 8 hrs or add a break"],
+   ["Mei Tanaka","Sun","6:45 AM – 4:35 PM","7th consecutive day","8 hrs × $20.50 × 0.5",neg("$82.00"),"Give Sunday to Jordan Price"],
+   ["<b>Total</b>","","","<b>5 rule breaches</b>","",'<b class="neg">$128.00</b>',""]],n:[5]}]},
+
+ {id:"health",tier:"t-orange",cost:113.21,days:["Mon","Tue","Wed","Thu","Sat","Sun"],
+  head:[["cost","Paid for no work","Overlaps, hours outside the set-up and close window, hours past availability"],["pct","Of labor cost","Share of forecast sales"],["+1.10%","Labor not counted","38.50 hrs on 3 employees with no pay rate ($644.87)"]],
+  parts:[["Missing pay rates","3","38.50 hrs counted at $0"],["Overlapping shifts","2","1.58 hrs paid twice"],["Outside set-up / close","3","3.50 hrs"],["Past availability","1","Ava Thompson · 1.92 hrs"],["Time-off clash","2","Juan Lopez, Sofia Bagley"],["Inactive employee","1","Jacob Miller · Sat"]],
+  people:[["Liam Rodriguez","Line Cook · 14.00 hrs this week · no pay rate set"],["Isabella Flores","GSA · 10.75 hrs this week · no pay rate set"],["Tom Nguyen","Prep Cook · 13.75 hrs this week · no pay rate set"],["Hector Cruz","Dishwasher · $15.50/hr · Wed 10:45 AM – 3:00 PM and 2:00 – 6:00 PM overlap 1.00 hr · Sun close runs to 1:00 AM"],["Aaliyah Brown","Dishwasher · $15.50/hr · Tue 10:30 AM – 3:35 PM and 3:00 – 8:00 PM overlap 0.58 hrs"],["Luis Hernandez","Line Cook · $17.00/hr · Mon starts 5:45 AM, set-up opens 7:00 AM"],["Grace Park","Prep Cook · $17.00/hr · Sat starts 5:45 AM, set-up opens 7:00 AM"],["Ava Thompson","GSA · $16.00/hr · Thu 4:00 – 10:55 PM, available until 9:00 PM"],["Juan Lopez","Line Cook · Sat 4:00 – 11:30 PM · approved time off (family wedding)"],["Sofia Bagley","GSA · Sat 4:00 – 10:50 PM · time-off request pending 9 days"],["Jacob Miller","Inactive since Aug 29 · Sat 11:00 AM – 4:00 PM still assigned"]],
+  note:"Without the 3 missing pay rates the schedule reads 24.03%. Counted at the store’s $16.75 average rate, the same week is 25.14%. Time-off clashes and the inactive employee cost nothing on paper, but each is a likely no-show that gets filled last minute.",
+  tables:[
+   {t:"Paid hours with no work behind them",h:["Employee","Day","Issue","Hrs","Rate","Cost"],r:[
+    ["Hector Cruz","Wed","Two shifts overlap 2:00 – 3:00 PM","1.00","$15.50",neg("$15.50")],
+    ["Aaliyah Brown","Tue","Two shifts overlap 3:00 – 3:35 PM","0.58","$15.50",neg("$8.99")],
+    ["Luis Hernandez","Mon","Starts 5:45 AM, set-up opens 7:00 AM","1.25","$17.00",neg("$21.25")],
+    ["Grace Park","Sat","Starts 5:45 AM, set-up opens 7:00 AM","1.25","$17.00",neg("$21.25")],
+    ["Hector Cruz","Sun","Ends 1:00 AM, close window ends 12:00 AM","1.00","$15.50",neg("$15.50")],
+    ["Ava Thompson","Thu","1.92 hrs past her 9:00 PM availability","1.92","$16.00",neg("$30.72")],
+    ["<b>Total</b>","","","<b>7.00</b>","",'<b class="neg">$113.21</b>']],n:[3,4,5]},
+   {t:"Labor the schedule isn’t counting",h:["Employee","Position","Scheduled hrs","Pay rate","Not counted (at $16.75)"],r:[
+    ["Liam Rodriguez","Line Cook","14.00","Not set","$234.50"],
+    ["Isabella Flores","GSA","10.75","Not set","$180.06"],
+    ["Tom Nguyen","Prep Cook","13.75","Not set","$230.31"],
+    ["<b>Total</b>","","<b>38.50</b>","","<b>$644.87</b> <small>+1.10% labor</small>"]],n:[2,4]}]},
+
+ {id:"fcst",tier:"t-red",cost:1003.33,days:["Mon","Thu","Sat","Sun"],
+  head:[["cost","Above forecast","59.90 hrs over the 20% labor budget × $16.75 average rate"],["pct","Of labor cost","Share of forecast sales"],["114.54 hrs","Over forecast staffing","Hour by hour, before netting Friday’s short dinner"]],
+  parts:[["Sunday","19.16 hrs","Afternoon overlap, early openers, late closers"],["Saturday","16.56 hrs","2:00 – 6:00 PM overlap, long mid shifts"],["Thursday","15.55 hrs","Extra closer + ~40 min padding"],["Labor Day","8.63 hrs","Afternoon and close"],["Friday dinner","−7.89 hrs","Short, see open shifts"]],
+  people:[["Hannah Cho","Line Cook · Sun 10:15 AM – 7:55 PM · inside the 1:00 – 5:00 PM peak of extra staff"],["Graciela Atempa","GSA · Sat 10:00 AM – 7:50 PM · inside the 2:00 – 6:00 PM overlap"],["Ana Morales","Shift Leader · Thu 4:00 – 10:55 PM · second Thursday closer"],["Daniel Reyes","GM · about 40 min of padding on Thu"],["Mei Tanaka","Shift Leader · about 40 min of padding on Thu"],["Hector Cruz","Dishwasher · Sun closer past 9:00 PM"]],
+  note:"Budget hours come from forecast sales at the 20% labor target. Cost uses the store’s average scheduled rate of $16.75/hr. Friday is under budget because of the 3 open shifts, which nets the week down to 59.90 hrs over.",
+  tables:[
+   {t:"Budget vs scheduled by day",h:["Day","Budget hrs","Scheduled hrs","Over budget","Cost at $16.75"],r:[
+    ["Mon Sep 1 (Labor Day)","63.38","73.90","10.52",neg("$176.21")],["Tue Sep 2","71.69","72.56","0.87",neg("$14.57")],["Wed Sep 3","69.30","71.28","1.98",neg("$33.17")],["<b>Thu Sep 4</b>","70.52","89.06","<b>18.54</b>",neg("<b>$310.55</b>")],["Fri Sep 5","72.68","59.74","−12.94",'<span class="pos">short, see open shifts</span>'],["Sat Sep 6","128.45","145.01","16.56",neg("$277.38")],["Sun Sep 7","120.41","144.79","24.38",neg("$408.37")],["<b>Week</b>","596.44","656.34","<b>59.90</b>",'<b class="neg">$1,003.33</b>']],n:[1,2,3,4]},
+   {t:"Biggest gaps by hour",h:["Day","Time window","Scheduled staff-hrs","Forecast staff-hrs","Gap"],r:[["Mon Sep 1 (Labor Day)","2:00 – 5:00 PM","17.12","11.00",neg("+6.12 over")],["Thu Sep 4","1:00 – 6:00 PM","29.37","22.00",neg("+7.37 over")],["Sat Sep 6","2:00 – 6:00 PM","35.84","24.00",neg("+11.84 over")],["Sun Sep 7","1:00 – 5:00 PM","34.06","22.00",neg("+12.06 over")],["Sun Sep 7","9:00 PM – close","10.10","6.00",neg("+4.10 over")],["Fri Sep 5","4:00 PM – close","9.26","17.15",neg("−7.89 short")]],n:[2,3,4]}]},
+
+ {id:"ot",tier:"t-red",cost:971.99,days:["Thu","Sat","Sun"],
+  head:[["cost","Overtime premium","Daily $853.30 · weekly $118.69"],["pct","Of labor cost","Share of forecast sales"],["+$155","If offers approved","2 accepted shift offers would add $155.06"]],
+  parts:[["Daily OT","24","Weekend shifts over 8 hrs · $853.30"],["Weekly OT","2","Over 40 hrs · $118.69"],["Offers adding OT","2","+$155.06 if approved"]],
+  people:[["Daniel Reyes","GM · Sat 7:00 AM – 5:25 PM · 2.38 hrs daily OT · $99.96"],["Priya Nair","GM · Sun 7:15 AM – 4:55 PM · 1.69 hrs daily OT · $70.98"],["Omar Haddad","AM · Sun 2:45 PM – 12:45 AM · 2.01 hrs daily OT · $69.35"],["Graciela Atempa","GSA · Sat 10:00 AM – 7:50 PM · 1.82 hrs daily OT · $62.79"],["Marcus Bell","Line Cook · Sat 2:30 PM – 12:10 AM · 1.67 hrs daily OT · $57.62"],["Hannah Cho","Line Cook · Sun 10:15 AM – 7:55 PM · 1.64 hrs daily OT · $56.58"],["Chris Walker","Shift Leader · 42.75 hrs · $80.44 weekly OT"],["Jasmine Ortiz","Line Cook · 41.50 hrs · $38.25 weekly OT"],["Kimberli Lopez","Accepted Tyler Brooks’s Thu offer · would reach 42.25 hrs · +$65.81"],["Alex Garcia","Accepted Eliza Funes’s Sun offer · would reach 43.50 hrs · +$89.25"]],
+  note:"Overtime premium is the extra half rate on hours past 8 a day or 40 a week (California). Moving those hours to someone with room removes the premium. The hours themselves are counted under Hours above forecast.",
+  tables:[{t:"Overtime by shift · 8 most expensive daily OT shifts shown",h:["Employee","Day","Shift","Type","Over","Cost","Fix"],r:[
+   ["Daniel Reyes","Sat","7:00 AM – 5:25 PM",OT,"2.38 hrs",neg("$99.96"),"Cap at 8 hrs · rest to Priya Nair"],
+   ["Priya Nair","Sun","7:15 AM – 4:55 PM",OT,"1.69 hrs",neg("$70.98"),"Cap at 8 hrs · rest to Daniel Reyes"],
+   ["Omar Haddad","Sun","2:45 PM – 12:45 AM",OT,"2.01 hrs",neg("$69.35"),"Cap at 8 hrs · rest to Marcus Bell"],
+   ["Graciela Atempa","Sat","10:00 AM – 7:50 PM",OT,"1.82 hrs",neg("$62.79"),"Cap at 8 hrs · rest to Hannah Cho"],
+   ["Marcus Bell","Sat","2:30 PM – 12:10 AM",OT,"1.67 hrs",neg("$57.62"),"Cap at 8 hrs · rest to Omar Haddad"],
+   ["Hannah Cho","Sun","10:15 AM – 7:55 PM",OT,"1.64 hrs",neg("$56.58"),"Cap at 8 hrs · rest to Graciela Atempa"],
+   ["Mei Tanaka","Sun","6:45 AM – 4:35 PM",OT,"1.86 hrs",neg("$54.41"),"Give Sunday to Jordan Price"],
+   ["Kimberli Lopez","Sat","6:30 AM – 4:10 PM",OT,"1.69 hrs",neg("$49.43"),"Cap at 8 hrs · rest to Ana Morales"],
+   ["Other 16 shifts","Sat · Sun","Over 8 hrs",OT,"—",neg("$332.18"),"Cap every weekend shift at 8 hrs"],
+   ["Chris Walker","Week","42.75 hrs · Shift Leader",WOT,"2.75 hrs",neg("$80.44"),"Move Sun 2:00 – 8:00 PM to Ana Morales"],
+   ["Jasmine Ortiz","Week","41.50 hrs · Line Cook",WOT,"1.50 hrs",neg("$38.25"),"Move Sun 10:00 AM – 3:30 PM to Andre Wilson"],
+   ["Kimberli Lopez","Thu","2:00 – 8:00 PM · Tyler Brooks’s offer",OFFER,"2.25 hrs",neg("$65.81"),"Approve for Jordan Price instead"],
+   ["Alex Garcia","Sun","3:00 – 9:00 PM · Eliza Funes’s offer",OFFER,"3.50 hrs",neg("$89.25"),"Approve for Nicole Ramos instead"],
+   ["<b>Total</b>","","","","",'<b class="neg">$971.99</b> <small>+ $155.06 if offers approved</small>',""]],n:[4,5]}]},
+
+ {id:"rate",tier:"t-yellow",cost:139.50,days:["Tue","Wed","Thu"],
+  head:[["cost","Extra pay rate","31.11 hrs on employees paid more than another trained, available employee"],["pct","Of labor cost","Share of forecast sales"],["$4.48/hr","Average gap","Assigned rate minus the lowest eligible rate"]],
+  parts:[["GM on line or prep","2","Daniel Reyes, Priya Nair"],["Senior cooks on slow shifts","2","Brandon Lee, Victor Ramos"],["Lead above need","1","Mei Tanaka"]],
+  people:[["Daniel Reyes","GM · $24.00/hr · Tue 7:00 AM – 1:35 PM prep shift"],["Priya Nair","GM · $24.00/hr · Wed 7:15 AM – 1:45 PM line shift"],["Brandon Lee","Line Cook · $19.25/hr · Wed 3:00 – 9:00 PM"],["Victor Ramos","Line Cook · $18.75/hr · Tue 4:00 – 10:00 PM"],["Mei Tanaka","Shift Leader · $20.50/hr · Thu 4:00 – 10:00 PM"]],
+  note:"Eligible means trained for the same position, available, no time off, stays under 8 hrs a day and 40 a week, and allowed under minor rules. Every swap keeps a manager or shift lead on the floor.",
+  tables:[{t:"Shifts on a higher rate than needed",h:["Employee","Shift","Assigned rate","Eligible employee","Their rate","Hrs","Extra cost"],r:[
+   ["Daniel Reyes","Tue 7:00 AM – 1:35 PM · Prep","$24.00","Grace Park · Prep Cook","$17.00","6.57",neg("$45.99")],
+   ["Priya Nair","Wed 7:15 AM – 1:45 PM · Line","$24.00","Andre Wilson · Line Cook","$17.50","6.54",neg("$42.51")],
+   ["Brandon Lee","Wed 3:00 – 9:00 PM · Line","$19.25","Ethan Kim · Line Cook","$16.00","6.00",neg("$19.50")],
+   ["Victor Ramos","Tue 4:00 – 10:00 PM · Line","$18.75","Rosa Delgado · Line Cook","$16.00","6.00",neg("$16.50")],
+   ["Mei Tanaka","Thu 4:00 – 10:00 PM · Lead","$20.50","Jordan Price · Shift Leader","$18.00","6.00",neg("$15.00")],
+   ["<b>Total</b>","","","","","<b>31.11</b>",'<b class="neg">$139.50</b>']],n:[2,4,5,6]}]},
+
+ {id:"open",tier:"t-orange",cost:140,risk:true,days:["Fri"],
+  head:[["cost","Overtime risk","If filled late by people near 40 hrs: 17.50 hrs × $16.00 × 0.5"],["17.50","Hours open","Fri 10:30 AM – 9:00 PM"],["7.89","Staff-hrs short","Friday 4:00 PM – close vs forecast"]],
+  parts:[["Unassigned shifts","3","Fri · Line Cook"],["Ready matches","3 of 3","Same position, no overtime"],["Can’t publish","3","Until someone is assigned"]],
+  people:[["Luis Hernandez","Line Cook · approved off Fri"],["Diego Ruiz","Line Cook · approved off Fri"],["Maria Santos","Line Cook · approved off Fri"],["Kevin Tran","Free to cover · 5.37 hrs this week · $16.00/hr"],["Carlos Mendoza","Free to cover · 5.39 hrs this week · $16.00/hr"],["Rosa Delgado","Free to cover · 5.87 hrs this week · $16.00/hr"]],
+  note:"This is a risk, not a saving, so it isn’t counted in the labor cost above. Assigning the suggested employees costs straight time only.",
+  tables:[{t:"Open shifts and who can take them",h:["Open shift","Position","Hrs","Suggested employee","Their week after","OT risk if filled late"],r:[
+   ["Fri 10:30 AM – 5:00 PM","Line Cook","6.50","Kevin Tran","11.87 hrs",neg("$52.00")],
+   ["Fri 3:00 – 9:00 PM","Line Cook","6.00","Carlos Mendoza","11.39 hrs",neg("$48.00")],
+   ["Fri 4:00 – 9:00 PM","Line Cook","5.00","Rosa Delgado","10.87 hrs",neg("$40.00")],
+   ["<b>Total</b>","","<b>17.50</b>","","",'<b class="neg">$140.00</b>']],n:[2,5]}]}
+];
+
+const WHEN={today:"Today",shift:"Before Sunday",publish:"Before publish",next:"Next schedule"};
+/* sv = $ this fix takes off the schedule (0 = no direct saving) */
+const FIXES=[
+ {id:"a1",p:"law",ph:"today",sv:0,t:"End Mia Lee’s Friday shift at 3:15 PM",d:"Minor, age 16, school day. Kevin Tran can cover 3:15 – 4:20 PM.",g:"Clears 1 legal risk"},
+ {id:"a2",p:"law",ph:"today",sv:0,t:"End Noah Davis’s Sunday shift at 10:00 PM",d:"Minor, age 17. Hector Cruz already closes.",g:"Clears 1 legal risk"},
+ {id:"a3",p:"law",ph:"today",sv:46,t:"Cut Daniel Reyes and Omar Haddad to 8 hrs",d:"Or add a second meal break to each shift. Removes the 1 hr meal premium on both.",g:"Clears 2 legal risks · −$46.00"},
+ {id:"l5",p:"law",ph:"shift",sv:82,t:"Give Mei Tanaka Sunday off",d:"Move her 6:45 AM shift to Jordan Price, capped at 8 hrs. His week goes to 26.50 hrs.",g:"Clears 1 legal risk · −$82.00"},
+ {id:"l6",p:"law",ph:"publish",sv:0,t:"Clear the schedule pad warnings before you publish",d:"All 5 risks showed a warning icon on the shift before the week went out.",g:"No new legal risks"},
+
+ {id:"h1",p:"health",ph:"today",sv:0,t:"Add pay rates for Liam Rodriguez, Isabella Flores and Tom Nguyen",d:"38.50 hrs are counted at $0. With rates set, labor shows its real cost.",g:"Labor % shows the true cost"},
+ {id:"h2",p:"health",ph:"today",sv:15.50,t:"Merge Hector Cruz’s two Wednesday shifts",d:"10:45 AM – 3:00 PM and 2:00 – 6:00 PM overlap by 1 hr. Make it one 10:45 AM – 6:00 PM shift.",g:"−$15.50 · 1.00 hr paid twice"},
+ {id:"h3",p:"health",ph:"today",sv:8.99,t:"Start Aaliyah Brown’s Tuesday evening shift at 3:35 PM",d:"Her morning shift ends at 3:35 PM.",g:"−$8.99 · 0.58 hrs paid twice"},
+ {id:"h4",p:"health",ph:"today",sv:42.50,t:"Start Luis Hernandez (Mon) and Grace Park (Sat) at 7:00 AM",d:"Set-up opens at 7:00 AM; both start at 5:45 AM.",g:"−$42.50 · 2.50 hrs"},
+ {id:"h5",p:"health",ph:"shift",sv:15.50,t:"End Hector Cruz’s Sunday close at 12:00 AM",d:"The close window ends at midnight.",g:"−$15.50 · 1.00 hr"},
+ {id:"h6",p:"health",ph:"today",sv:30.72,t:"End Ava Thompson’s Thursday shift at 9:00 PM",d:"She’s available until 9:00 PM, and Thursday close is already overstaffed.",g:"−$30.72 · 1.92 hrs"},
+ {id:"h7",p:"health",ph:"today",sv:0,t:"Move Juan Lopez’s Saturday shift to Ethan Kim",d:"Juan is on approved time off. Ethan is a Line Cook, free Saturday night, $16.00/hr.",g:"No likely no-show"},
+ {id:"h8",p:"health",ph:"today",sv:0,t:"Decide Sofia Bagley’s Sat Sep 6 request",d:"Waiting 9 days. If you approve it, give her 4:00 – 10:50 PM shift to Chloe Adams (22.58 hrs).",g:"No surprise no-show"},
+ {id:"h9",p:"health",ph:"today",sv:0,t:"Remove Jacob Miller from Saturday and offer the shift",d:"He’s been inactive since Aug 29, so the shift is really open.",g:"No hidden open shift"},
+
+ {id:"f1",p:"fcst",ph:"shift",sv:202.01,t:"Shorten the overlapping Sunday 1:00 – 5:00 PM shifts",d:"12.06 staff-hrs more than the forecast. Start with Hannah Cho and Priya Nair.",g:"−$202.01 · 12.06 hrs"},
+ {id:"f2",p:"fcst",ph:"shift",sv:68.68,t:"End Sunday closers by 11:00 PM",d:"9:00 PM – close carries 4.10 staff-hrs more than the forecast.",g:"−$68.68 · 4.10 hrs"},
+ {id:"f3",p:"fcst",ph:"shift",sv:50.25,t:"Start 2 Sunday openers at 8:00 AM instead of 6:30 AM",d:"Sunday mornings don’t pick up until 9:00 AM.",g:"−$50.25 · 3.00 hrs"},
+ {id:"f4",p:"fcst",ph:"shift",sv:198.32,t:"Cut one Saturday 2:00 – 6:00 PM shift",d:"Saturday afternoon has about 3 more people than the forecast needs.",g:"−$198.32 · 11.84 hrs"},
+ {id:"f5",p:"fcst",ph:"shift",sv:79.06,t:"Shorten Saturday mid shifts by 1 hr",d:"Graciela Atempa and 4 more end an hour into the slow afternoon.",g:"−$79.06 · 4.72 hrs"},
+ {id:"f6",p:"fcst",ph:"today",sv:116.41,t:"Drop the second 4:00 – 10:55 PM Thursday closer",d:"Ana Morales’s shift. Thursday runs 14 shifts where the forecast needs 13.",g:"−$116.41 · 6.95 hrs"},
+ {id:"f7",p:"fcst",ph:"today",sv:144.05,t:"Remove the ~40 min of padding on each Thursday shift",d:"Start or end Daniel Reyes, Mei Tanaka and 11 more about 40 min earlier or later.",g:"−$144.05 · 8.60 hrs"},
+ {id:"f8",p:"fcst",ph:"today",sv:102.51,t:"Trim Labor Day afternoon to the holiday forecast",d:"Mon 2:00 – 5:00 PM is 6.12 staff-hrs over.",g:"−$102.51 · 6.12 hrs"},
+ {id:"f9",p:"fcst",ph:"today",sv:42.04,t:"End 2 Labor Day closers an hour earlier",d:"Holiday evening sales are forecast 30% under a normal Monday.",g:"−$42.04 · 2.51 hrs"},
+ {id:"f10",p:"fcst",ph:"next",sv:0,t:"Build the weekend template from the forecast",d:"The same afternoon overlap is added every weekend whatever the forecast says.",g:"Stops it coming back"},
+
+ {id:"o1",p:"ot",ph:"today",sv:0,t:"Approve Tyler Brooks’s Thursday offer for Jordan Price, not Kimberli Lopez",d:"Kimberli would reach 42.25 hrs. Jordan is a Shift Leader at 18.50 hrs.",g:"Avoids $65.81 OT"},
+ {id:"o2",p:"ot",ph:"today",sv:0,t:"Approve Eliza Funes’s Sunday offer for Nicole Ramos, not Alex Garcia",d:"Alex would reach 43.50 hrs. Nicole is a Line Cook at 19.25 hrs.",g:"Avoids $89.25 OT"},
+ {id:"o3",p:"ot",ph:"shift",sv:80.44,t:"Move Chris Walker’s Sun 2:00 – 8:00 PM shift to Ana Morales",d:"Shift Leader. Chris drops to 36.75 hrs; Ana goes to 26.00 hrs.",g:"−$80.44 weekly OT"},
+ {id:"o4",p:"ot",ph:"shift",sv:38.25,t:"Move Jasmine Ortiz’s Sun 10:00 AM – 3:30 PM shift to Andre Wilson",d:"Line Cook. Jasmine drops to 36.00 hrs; Andre goes to 21.75 hrs.",g:"−$38.25 weekly OT"},
+ {id:"o5",p:"ot",ph:"shift",sv:448.13,t:"Cap every Saturday shift at 8 hrs",d:"Daniel Reyes, Graciela Atempa, Marcus Bell, Kimberli Lopez and 8 more. The suggested employee takes the extra hours at straight time.",g:"−$448.13 daily OT"},
+ {id:"o6",p:"ot",ph:"shift",sv:405.17,t:"Cap every Sunday shift at 8 hrs",d:"Omar Haddad, Priya Nair, Hannah Cho and 9 more.",g:"−$405.17 daily OT"},
+ {id:"o7",p:"ot",ph:"publish",sv:0,t:"Turn on the 8-hour daily check",d:"Any shift over 8 hrs is flagged before the schedule goes out.",g:"Stops long shifts coming back"},
+
+ {id:"r1",p:"rate",ph:"today",sv:45.99,t:"Give Daniel Reyes’s Tuesday prep shift to Grace Park",d:"GM at $24.00/hr on a prep shift. Grace is a Prep Cook at $17.00/hr; Priya Nair stays on the floor.",g:"−$45.99"},
+ {id:"r2",p:"rate",ph:"today",sv:42.51,t:"Give Priya Nair’s Wednesday line shift to Andre Wilson",d:"GM at $24.00/hr on the line. Andre is a Line Cook at $17.50/hr.",g:"−$42.51"},
+ {id:"r3",p:"rate",ph:"today",sv:19.50,t:"Swap Brandon Lee’s Wednesday close for Ethan Kim",d:"$19.25/hr vs $16.00/hr, same position, Ethan is free.",g:"−$19.50"},
+ {id:"r4",p:"rate",ph:"today",sv:16.50,t:"Swap Victor Ramos’s Tuesday close for Rosa Delgado",d:"$18.75/hr vs $16.00/hr, same position, Rosa is free.",g:"−$16.50"},
+ {id:"r5",p:"rate",ph:"shift",sv:15.00,t:"Give Mei Tanaka’s Thursday lead shift to Jordan Price",d:"$20.50/hr vs $18.00/hr. Also takes 6 hrs off Mei’s 7-day week.",g:"−$15.00"},
+
+ {id:"a5",p:"open",ph:"today",sv:52,t:"Assign Kevin Tran to Fri 10:30 AM – 5:00 PM",d:"Line Cook. His week goes to 11.87 hrs. Backup: Carlos Mendoza.",g:"Removes $52.00 OT risk"},
+ {id:"a6",p:"open",ph:"today",sv:48,t:"Assign Carlos Mendoza to Fri 3:00 – 9:00 PM",d:"Line Cook. His week goes to 11.39 hrs. Backup: Rosa Delgado.",g:"Removes $48.00 OT risk"},
+ {id:"a7",p:"open",ph:"today",sv:40,t:"Assign Rosa Delgado to Fri 4:00 – 9:00 PM",d:"Line Cook. Her week goes to 10.87 hrs. Backup: Andre Wilson.",g:"Removes $40.00 OT risk"},
+ {id:"a8",p:"open",ph:"next",sv:0,t:"Offer shifts for pick-up when time off is approved",d:"Use Unassign and Offer Shift instead of leaving them in the Unassigned row.",g:"No silent coverage gaps"}
+];
+
+/* presentation layer: category, summary, fix-panel heading and a short
+   issue + shift per affected person (same order as p.people) */
+const UI={
+ law:{sum:"Two minors are past their limits, two long shifts miss the 2nd meal break and one employee works all 7 days. The breaks and the 7th day add $128 in premiums.",cat:"Compliance",impact:"$128",impactL:"in premiums",fixH:"Clear legal risks and premiums",
+  who:[["Minor rule","Fri 11:15 AM – 4:20 PM"],["Minor rule","Sun 5:30 PM – 12:25 AM"],["Meal premium · $24.00","Sat 7:00 AM – 5:25 PM"],["Meal premium · $22.00","Sun 2:45 PM – 12:45 AM"],["7th day · $82.00","Sun 6:45 AM – 4:35 PM"]]},
+ health:{sum:"Overlapping shifts, hours outside the set-up and close window and a shift past availability are paid for no work. 3 employees have no pay rate, so labor looks 1.10% lower than it is.",cat:"Schedule health",impact:"$113",impactL:"paid for no work",fixH:"Fix errors and setup gaps",
+  who:[["No pay rate","14.00 hrs"],["No pay rate","10.75 hrs"],["No pay rate","13.75 hrs"],["Overlap + late close","Wed · Sun"],["Overlap","Tue 3:00 – 3:35 PM"],["Before set-up","Mon 5:45 AM"],["Before set-up","Sat 5:45 AM"],["Past availability","Thu 9:00 – 10:55 PM"],["Approved time off","Sat 4:00 – 11:30 PM"],["Pending time off","Sat 4:00 – 10:50 PM"],["Inactive employee","Sat 11:00 AM – 4:00 PM"]]},
+ fcst:{sum:"Afternoons on Sunday, Saturday, Thursday and Labor Day carry more people than the forecast needs, while Friday dinner runs short.",cat:"Forecast & staffing",impact:"$1,003",impactL:"above forecast",fixH:"Trim hours to the forecast",
+  who:[["Sun overlap","Sun 10:15 AM – 7:55 PM"],["Sat overlap","Sat 10:00 AM – 7:50 PM"],["Extra closer","Thu 4:00 – 10:55 PM"],["~40 min padding","Thu"],["~40 min padding","Thu"],["Late closer","Sun after 9:00 PM"]]},
+ ot:{sum:"24 weekend shifts run past 8 hrs and 2 employees pass 40 hrs. Two accepted offers would add $155 more.",cat:"Overtime",impact:"$972",impactL:"overtime premium",fixH:"Move overtime hours to people with room",
+  who:[["Daily OT · $99.96","Sat 7:00 AM – 5:25 PM"],["Daily OT · $70.98","Sun 7:15 AM – 4:55 PM"],["Daily OT · $69.35","Sun 2:45 PM – 12:45 AM"],["Daily OT · $62.79","Sat 10:00 AM – 7:50 PM"],["Daily OT · $57.62","Sat 2:30 PM – 12:10 AM"],["Daily OT · $56.58","Sun 10:15 AM – 7:55 PM"],["Weekly OT · $80.44","42.75 hrs this week"],["Weekly OT · $38.25","41.50 hrs this week"],["Offer would add OT","Thu 2:00 – 8:00 PM"],["Offer would add OT","Sun 3:00 – 9:00 PM"]]},
+ rate:{sum:"5 shifts went to higher-paid employees while a trained, available employee at a lower rate was free.",cat:"Pay rate mix",impact:"$140",impactL:"extra pay rate",fixH:"Swap to the lower eligible rate",
+  who:[["$7.00/hr over","Tue 7:00 AM – 1:35 PM"],["$6.50/hr over","Wed 7:15 AM – 1:45 PM"],["$3.25/hr over","Wed 3:00 – 9:00 PM"],["$2.75/hr over","Tue 4:00 – 10:00 PM"],["$2.50/hr over","Thu 4:00 – 10:00 PM"]]},
+ open:{sum:"Approved time off left 3 Line Cook shifts unassigned. Filling them late with people near 40 hrs adds overtime; leaving them open leaves Friday dinner short.",cat:"Coverage",impact:"$140",impactL:"overtime risk",fixH:"Fill 3 Friday shifts without overtime",
+  who:[["Approved off","Fri"],["Approved off","Fri"],["Approved off","Fri"],["Can cover","Fri 10:30 AM – 5:00 PM"],["Can cover","Fri 3:00 – 9:00 PM"],["Can cover","Fri 4:00 – 9:00 PM"]]}
+};
+/* Who's affected, one row per employee: everything this problem finds on that
+   employee is grouped into their drill-down instead of separate rows.
+   [name, role, [[tag, issue, shift, cost, fix], ...]]
+   Cost starting with "$" counts toward the row total; anything else is a note. */
+const EMP={
+ law:[
+  ["Mia Lee","Age 16 · Crew",[["Minor rule","Max 4 hrs on a school day (5.08 hrs)","Fri 11:15 AM – 4:20 PM","Fine risk","End at 3:15 PM"]]],
+  ["Noah Davis","Age 17 · Crew",[["Minor rule","Can’t work after 10:00 PM","Sun 5:30 PM – 12:25 AM","Fine risk","End at 10:00 PM"]]],
+  ["Daniel Reyes","GM · $24.00/hr",[["Meal break","2nd meal break missing · 1 hr premium","Sat 7:00 AM – 5:25 PM","$24.00","Cut to 8 hrs or add a break"]]],
+  ["Omar Haddad","AM · $22.00/hr",[["Meal break","2nd meal break missing · 1 hr premium","Sun 2:45 PM – 12:45 AM","$22.00","Cut to 8 hrs or add a break"]]],
+  ["Mei Tanaka","Shift Leader · $20.50/hr",[["7th day","7th day in a row · 8 hrs × $20.50 × 0.5","Sun 6:45 AM – 4:35 PM","$82.00","Give Sunday to Jordan Price"]]]],
+ health:[
+  ["Hector Cruz","Dishwasher · $15.50/hr",[["Overlap","Two shifts overlap 2:00 – 3:00 PM","Wed 10:45 AM – 6:00 PM","$15.50","Merge into one shift"],["Late close","Ends after the 12:00 AM close window","Sun until 1:00 AM","$15.50","End at 12:00 AM"]]],
+  ["Ava Thompson","GSA · $16.00/hr",[["Past availability","Available until 9:00 PM (1.92 hrs past)","Thu 4:00 – 10:55 PM","$30.72","End at 9:00 PM"]]],
+  ["Luis Hernandez","Line Cook · $17.00/hr",[["Before set-up","Starts before the 7:00 AM set-up","Mon 5:45 AM","$21.25","Start at 7:00 AM"]]],
+  ["Grace Park","Prep Cook · $17.00/hr",[["Before set-up","Starts before the 7:00 AM set-up","Sat 5:45 AM","$21.25","Start at 7:00 AM"]]],
+  ["Aaliyah Brown","Dishwasher · $15.50/hr",[["Overlap","Two shifts overlap 3:00 – 3:35 PM","Tue 10:30 AM – 8:00 PM","$8.99","Start the evening shift at 3:35 PM"]]],
+  ["Liam Rodriguez","Line Cook · no pay rate",[["No pay rate","14.00 hrs counted at $0","This week","Not counted · $234.50","Add his pay rate"]]],
+  ["Isabella Flores","GSA · no pay rate",[["No pay rate","10.75 hrs counted at $0","This week","Not counted · $180.06","Add her pay rate"]]],
+  ["Tom Nguyen","Prep Cook · no pay rate",[["No pay rate","13.75 hrs counted at $0","This week","Not counted · $230.31","Add his pay rate"]]],
+  ["Juan Lopez","Line Cook",[["Time off","On approved time off (family wedding)","Sat 4:00 – 11:30 PM","No-show risk","Move to Ethan Kim"]]],
+  ["Sofia Bagley","GSA",[["Pending time off","Request waiting 9 days","Sat 4:00 – 10:50 PM","No-show risk","Decide the request"]]],
+  ["Jacob Miller","Inactive since Aug 29",[["Inactive","Inactive employee still scheduled","Sat 11:00 AM – 4:00 PM","Hidden open shift","Remove and offer the shift"]]]],
+ fcst:[
+  ["Ana Morales","Shift Leader · $17.25/hr",[["Extra closer","Second Thursday closer; forecast needs 13 shifts, not 14","Thu 4:00 – 10:55 PM","$116.41","Drop the shift"]]],
+  ["Hannah Cho","Line Cook · $18.75/hr",[["Sun overlap","Inside Sunday’s 1:00 – 5:00 PM extra staff","Sun 10:15 AM – 7:55 PM","Part of $202.01","Shorten the shift"]]],
+  ["Priya Nair","GM · $24.00/hr",[["Sun overlap","Inside Sunday’s 1:00 – 5:00 PM extra staff","Sun 7:15 AM – 4:55 PM","Part of $202.01","End at 1:00 PM"]]],
+  ["Graciela Atempa","GSA · $18.50/hr",[["Sat overlap","Inside Saturday’s 2:00 – 6:00 PM extra staff","Sat 10:00 AM – 7:50 PM","Part of $79.06","End 1 hr earlier"]]],
+  ["Daniel Reyes","GM · $24.00/hr",[["Padding","About 40 min more than the forecast needs","Thu","Part of $144.05","Start or end 40 min sooner"]]],
+  ["Mei Tanaka","Shift Leader · $20.50/hr",[["Padding","About 40 min more than the forecast needs","Thu","Part of $144.05","Start or end 40 min sooner"]]],
+  ["Hector Cruz","Dishwasher · $15.50/hr",[["Late closer","Sunday 9:00 PM – close is over forecast","Sun","Part of $68.68","End by 11:00 PM"]]]],
+ ot:[
+  ["Kimberli Lopez","Line Cook · $19.25/hr",[["Daily OT","1.69 hrs over 8","Sat 6:30 AM – 4:10 PM","$49.43","Cap at 8 hrs · rest to Ana Morales"],["Offer adds OT","Accepted Tyler Brooks’s offer · would reach 42.25 hrs","Thu 2:00 – 8:00 PM","+$65.81 if approved","Approve for Jordan Price instead"]]],
+  ["Daniel Reyes","GM · $24.00/hr",[["Daily OT","2.38 hrs over 8","Sat 7:00 AM – 5:25 PM","$99.96","Cap at 8 hrs · rest to Priya Nair"]]],
+  ["Chris Walker","Shift Leader · $19.50/hr",[["Weekly OT","42.75 hrs this week","Sun 2:00 – 8:00 PM","$80.44","Move the shift to Ana Morales"]]],
+  ["Priya Nair","GM · $24.00/hr",[["Daily OT","1.69 hrs over 8","Sun 7:15 AM – 4:55 PM","$70.98","Cap at 8 hrs · rest to Daniel Reyes"]]],
+  ["Omar Haddad","AM · $22.00/hr",[["Daily OT","2.01 hrs over 8","Sun 2:45 PM – 12:45 AM","$69.35","Cap at 8 hrs · rest to Marcus Bell"]]],
+  ["Graciela Atempa","GSA · $18.50/hr",[["Daily OT","1.82 hrs over 8","Sat 10:00 AM – 7:50 PM","$62.79","Cap at 8 hrs · rest to Hannah Cho"]]],
+  ["Marcus Bell","Line Cook · $19.00/hr",[["Daily OT","1.67 hrs over 8","Sat 2:30 PM – 12:10 AM","$57.62","Cap at 8 hrs · rest to Omar Haddad"]]],
+  ["Hannah Cho","Line Cook · $18.75/hr",[["Daily OT","1.64 hrs over 8","Sun 10:15 AM – 7:55 PM","$56.58","Cap at 8 hrs · rest to Graciela Atempa"]]],
+  ["Mei Tanaka","Shift Leader · $20.50/hr",[["Daily OT","1.86 hrs over 8","Sun 6:45 AM – 4:35 PM","$54.41","Give Sunday to Jordan Price"]]],
+  ["Jasmine Ortiz","Line Cook · $17.00/hr",[["Weekly OT","41.50 hrs this week","Sun 10:00 AM – 3:30 PM","$38.25","Move the shift to Andre Wilson"]]],
+  ["Alex Garcia","Line Cook · $18.75/hr",[["Offer adds OT","Accepted Eliza Funes’s offer · would reach 43.50 hrs","Sun 3:00 – 9:00 PM","+$89.25 if approved","Approve for Nicole Ramos instead"]]]],
+ rate:[
+  ["Daniel Reyes","GM · $24.00/hr",[["GM rate","GM on a prep shift · Grace Park, Prep Cook, $17.00/hr is free","Tue 7:00 AM – 1:35 PM","$45.99","Give the shift to Grace Park"]]],
+  ["Priya Nair","GM · $24.00/hr",[["GM rate","GM on a line shift · Andre Wilson, Line Cook, $17.50/hr is free","Wed 7:15 AM – 1:45 PM","$42.51","Give the shift to Andre Wilson"]]],
+  ["Brandon Lee","Line Cook · $19.25/hr",[["Senior cook rate","Ethan Kim, Line Cook, $16.00/hr is free","Wed 3:00 – 9:00 PM","$19.50","Swap with Ethan Kim"]]],
+  ["Victor Ramos","Line Cook · $18.75/hr",[["Senior cook rate","Rosa Delgado, Line Cook, $16.00/hr is free","Tue 4:00 – 10:00 PM","$16.50","Swap with Rosa Delgado"]]],
+  ["Mei Tanaka","Shift Leader · $20.50/hr",[["Lead rate","Jordan Price, Shift Leader, $18.00/hr is free","Thu 4:00 – 10:00 PM","$15.00","Give the shift to Jordan Price"]]]],
+ open:[
+  ["Luis Hernandez","Line Cook · approved off Fri",[["Shift unassigned","Shift left in the Unassigned row","Fri 10:30 AM – 5:00 PM","$52.00 OT risk","Assign Kevin Tran (backup Carlos Mendoza)"]]],
+  ["Diego Ruiz","Line Cook · approved off Fri",[["Shift unassigned","Shift left in the Unassigned row","Fri 3:00 – 9:00 PM","$48.00 OT risk","Assign Carlos Mendoza (backup Rosa Delgado)"]]],
+  ["Maria Santos","Line Cook · approved off Fri",[["Shift unassigned","Shift left in the Unassigned row","Fri 4:00 – 9:00 PM","$40.00 OT risk","Assign Rosa Delgado (backup Andre Wilson)"]]]]
+};
+/* Factor breakdown above Who's affected: what drives the problem, how much
+   each factor costs and its share of labor cost. tags = the EMP issue tags
+   behind a factor, so clicking it lists exactly those employees.
+   pill: m = measured on the schedule, a = saving if you act, r = risk, n = not counted */
+const FX={
+ law:{how:"Premium = hours × rate · meal break 1 hr, 7th day 8 hrs × 0.5 · minor breaches are a fine risk",rows:[
+  ["Meal-break premiums","Shifts over 10 hrs with no 2nd meal break · 1 hr × rate","$46.00","m",["Meal break"]],
+  ["Seventh-day premium","Mei Tanaka works all 7 days · 8 hrs × $20.50 × 0.5","$82.00","m",["7th day"]],
+  ["Minor-law breaches","School-day hours and the 10:00 PM limit · no premium","2 shifts","r",["Minor rule"]]]},
+ health:{how:"Paid for no work = hours × employee rate · not counted = hours × $16.75 average rate",rows:[
+  ["Missing pay rates","38.50 hrs counted at $0, so labor reads 1.10% low","$644.87","n",["No pay rate"]],
+  ["Outside the set-up / close window","Starts before 7:00 AM or ends after 12:00 AM · 3.50 hrs","$58.00","m",["Before set-up","Late close"]],
+  ["Past availability","Booked 1.92 hrs past a 9:00 PM availability","$30.72","m",["Past availability"]],
+  ["Overlapping shifts","Same employee scheduled twice for 1.58 hrs","$24.49","m",["Overlap"]],
+  ["Time off and inactive employees","Likely no-shows, filled last minute","3 shifts","r",["Time off","Pending time off","Inactive"]]]},
+ fcst:{how:"Saving = hours over the 20% labor budget × $16.75 average rate · budget hrs come from forecast sales",rows:[
+  ["Sunday afternoon and close","1:00 – 5:00 PM overlap, early openers, late closers · 19.16 hrs","$320.94","a",["Sun overlap","Late closer"]],
+  ["Saturday afternoon","2:00 – 6:00 PM overlap and long mid shifts · 16.56 hrs","$277.38","a",["Sat overlap"]],
+  ["Thursday extra closer and padding","14 shifts where 13 are needed, ~40 min padding · 15.55 hrs","$260.46","a",["Extra closer","Padding"]],
+  ["Labor Day afternoon and close","Holiday forecast is 30% under a normal Monday · 8.63 hrs","$144.55","a",[]]]},
+ ot:{how:"OT premium = hours past 8 a day or 40 a week × rate × 0.5",rows:[
+  ["Daily overtime","24 weekend shifts over 8 hrs","$853.30","m",["Daily OT"]],
+  ["Weekly overtime","2 employees over 40 hrs","$118.69","m",["Weekly OT"]],
+  ["Offers that would add overtime","2 accepted offers waiting for approval","+$155.06","r",["Offer adds OT"]]]},
+ rate:{how:"Extra = shift hrs × (assigned rate − lowest eligible rate)",rows:[
+  ["GM on line or prep shifts","2 shifts · $6.50 – $7.00/hr over","$88.50","a",["GM rate"]],
+  ["Senior cooks on slow shifts","2 shifts · $2.75 – $3.25/hr over","$36.00","a",["Senior cook rate"]],
+  ["Lead above need","1 shift · $2.50/hr over","$15.00","a",["Lead rate"]]]},
+ open:{how:"Risk = open hrs × $16.00 × 0.5 if filled late by someone near 40 hrs",rows:[
+  ["Unassigned after approved time off","3 Line Cook shifts · Fri 10:30 AM – 9:00 PM","17.50 hrs","m",["Shift unassigned"]],
+  ["Overtime if filled late","17.50 hrs × $16.00 × 0.5","$140.00","r",["Shift unassigned"]],
+  ["Friday dinner short","4:00 PM – close vs forecast · store level","7.89 staff-hrs","m",[]]]}
+};
+const FX_PILL={m:["MEASURED","fp-m"],a:["IF YOU ACT","fp-a"],r:["AT RISK","fp-r"],n:["NOT COUNTED","fp-n"]};
+
+/* a line under the employee table for what isn't one person */
+const EMP_MORE={
+ ot:"16 more weekend shifts over 8 hrs add $332.18. Capping Saturday and Sunday at 8 hrs clears them.",
+ open:"Ready to cover at straight time: Kevin Tran (5.37 hrs this week), Carlos Mendoza (5.39 hrs) and Rosa Delgado (5.87 hrs)."
+};
+
+/* ---------- V5 presentation: one issue card per problem ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const plural=(n,one,many)=>`${n} ${n===1?one:(many||one+"s")}`;
+const AVC=["#2F6BE6","#24974A","#D9620A","#7C3AED","#0E7490","#BE185D","#B45309","#475569"];
+const avc=n=>AVC[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length];
+const ini=n=>n.split(" ").map(x=>x[0]).join("").slice(0,2);
+const SEG=["var(--seg1)","var(--seg2)","var(--seg3)","var(--seg4)","var(--seg5)"];
+const ICO={
+  law:'<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v4M12 15.5h.01"/>',
+  health:'<path d="M22 12h-4l-3 8-6-16-3 8H2"/>',
+  fcst:'<path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/>',
+  ot:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  rate:'<path d="M12 3v18"/><path d="M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4 1.3-4 3s1.5 2.6 4 3 4 1.4 4 3.2-1.6 3.3-4.2 3.3c-2.2 0-3.9-.8-4.6-2.3"/>',
+  open:'<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M17 8v6M14 11h6"/>',
+  store:'<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>'
+};
+const svg=(p,s=16,w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CARET='<svg class="caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const TICK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* nums: [value, label] x3 (first is filled live as % of sales, second as $ left)
+   bars: breakdown segments [label, count]; top: tile Top 3 */
+const CARD={
+ law:{title:"Clear 5 labor-law risks",unit:"Premiums a week",count:["5","Rule breaches"],
+  check:["Check minors’ hours on school days and after 10:00 PM","Check every shift over 10 hrs has a 2nd meal break","Check nobody is scheduled 7 days in a row"],
+  bars:[["Minor rules",2],["Meal breaks",2],["Seventh day",1]],
+  top:[["Mei Tanaka",82],["Daniel Reyes",24],["Omar Haddad",22]]},
+ health:{title:"Fix 11 schedule errors",unit:"Paid for no work",count:["11","Employees to fix"],
+  check:["Check every employee has a pay rate","Check shifts don’t overlap or run outside set-up and close","Check time off, availability and inactive employees"],
+  bars:[["Missing pay rates",3],["Paid for no work",6],["Likely no-shows",3]],
+  top:[["Hector Cruz",31],["Ava Thompson",30.72],["Luis Hernandez",21.25]]},
+ fcst:{title:"Trim 59.90 hrs to the forecast",unit:"A week above forecast",count:["59.90","Hours over budget"],
+  check:["Compare each daypart with the forecast","Check the weekend template against this week’s forecast","Check holiday forecasts before you copy a normal week"],
+  bars:[["Sunday",24.38],["Thursday",18.54],["Saturday",16.56],["Labor Day",10.52],["Tue – Wed",2.85]],barUnit:"hrs",
+  top:[["Sun Sep 7",408.37],["Thu Sep 4",310.55],["Sat Sep 6",277.38]]},
+ ot:{title:"Cut overtime on 24 weekend shifts",unit:"Overtime premium",count:["26","Shifts and weeks over"],
+  check:["Check every shift over 8 hrs","Check who passes 40 hrs before you approve an offer","Move the extra hours to someone with room, at straight time"],
+  bars:[["Daily OT",24],["Weekly OT",2],["Offers adding OT",2]],
+  top:[["Daniel Reyes",99.96],["Chris Walker",80.44],["Priya Nair",70.98]]},
+ rate:{title:"Swap 5 shifts to a lower rate",unit:"Extra pay rate",count:["5","Shifts to swap"],
+  check:["Check who else is trained and free for the shift","Check the swap stays under 8 hrs a day and 40 a week","Keep a manager or shift lead on the floor"],
+  bars:[["GM on line or prep",2],["Senior cooks",2],["Lead above need",1]],
+  top:[["Daniel Reyes",45.99],["Priya Nair",42.51],["Brandon Lee",19.50]]},
+ open:{title:"Fill 3 open Friday shifts",unit:"Overtime risk",count:["17.50","Hours open"],risk:true,
+  check:["Check who is free and trained for the position","Check their week stays under 40 hrs","Assign before you publish"],
+  bars:[["Fri 10:30 AM – 5:00 PM",6.5],["Fri 3:00 – 9:00 PM",6],["Fri 4:00 – 9:00 PM",5]],barUnit:"hrs",
+  top:[["Fri 10:30 AM – 5:00 PM",52],["Fri 3:00 – 9:00 PM",48],["Fri 4:00 – 9:00 PM",40]]}
+};
+
+/* Regional: patterns across the 5 district stores (this store: 085 - Del Mar).
+   District forecast sales for the week: $291,500. */
+const REGION_SALES=291500;
+const REGION=[
+ {id:"rot",tier:"t-red",cat:"Overtime",ic:"ot",cost:4312,title:"Weekend shifts past 8 hrs at all 5 stores",
+  sum:"Every store builds Saturday and Sunday shifts longer than 8 hours. That is the weekend template the stores share, not one manager’s schedule.",
+  unit:"A week, all stores",count:["5","Stores to fix"],
+  check:["Check the weekend template’s shift lengths","Turn on the 8-hour daily check at every store","Set one weekend shift pattern for the district"],
+  bars:[["Over 2 hrs",38],["1 – 2 hrs",61],["Under 1 hr",27]],barUnit:"shifts",
+  top:[["Encinitas",1104],["Carlsbad",942],["Del Mar (this store)",853.30]],
+  stores:[["Encinitas","Store 007",31,"12.4 hrs","$1,104.00","Cap Sat and Sun at 8 hrs"],["Carlsbad","Store 112",27,"10.9 hrs","$942.00","Cap Sat and Sun at 8 hrs"],["Del Mar","Store 085 · this store",24,"9.8 hrs","$853.30","Cap Sat and Sun at 8 hrs"],["Oceanside","Store 140",24,"9.1 hrs","$781.00","Cap Sat and Sun at 8 hrs"],["Solana Beach","Store 096",20,"7.6 hrs","$632.00","Cap Sat and Sun at 8 hrs"]],
+  fixes:[
+   {id:"rg1",sv:1104,t:"Encinitas: cap weekend shifts at 8 hrs",d:"31 shifts over 8 hrs. Move the extra hours to crew under 32 hrs."},
+   {id:"rg2",sv:942,t:"Carlsbad: cap weekend shifts at 8 hrs",d:"27 shifts over 8 hrs, most on Sunday close."},
+   {id:"rg3",sv:853.30,t:"Del Mar: cap weekend shifts at 8 hrs",d:"This store. Same fix as Overtime in the Store view."},
+   {id:"rg4",sv:781,t:"Oceanside: cap weekend shifts at 8 hrs",d:"24 shifts over 8 hrs, mostly Saturday mids."},
+   {id:"rg5",sv:632,t:"Solana Beach: cap weekend shifts at 8 hrs",d:"20 shifts over 8 hrs."},
+   {id:"rg6",sv:0,t:"Update the district weekend template",d:"Build Saturday and Sunday from 8-hour shifts so the overtime doesn’t come back.",g:"Stops it coming back"}]},
+ {id:"rfc",tier:"t-orange",cat:"Forecast & staffing",ic:"fcst",cost:3180,title:"Afternoons above forecast at 4 of 5 stores",
+  sum:"Four stores carry more people from 1:00 to 6:00 PM than the forecast needs, mostly on weekends. The same afternoon overlap is in the template they share.",
+  unit:"A week, 4 stores",count:["4","Stores to fix"],
+  check:["Compare 1:00 – 6:00 PM staffing with each store’s forecast","Check the shared template’s afternoon overlap","Check closers past 9:00 PM on slow nights"],
+  bars:[["1:00 – 6:00 PM",110],["9:00 PM – close",51],["Before 9:00 AM",28]],barUnit:"hrs",
+  top:[["Del Mar (this store)",1003.33],["Carlsbad",884],["Oceanside",726]],
+  stores:[["Del Mar","Store 085 · this store",59.9,"Sun, Sat, Thu","$1,003.33","Trim afternoons to the forecast"],["Carlsbad","Store 112",52.6,"Sat, Sun","$884.00","Cut one 2:00 – 6:00 PM shift Sat and Sun"],["Oceanside","Store 140",43.2,"Sun","$726.00","End Sunday closers by 10:00 PM"],["Encinitas","Store 007",33.8,"Sat","$567.00","Shorten Saturday mids by 1 hr"]],
+  fixes:[
+   {id:"rg7",sv:1003.33,t:"Del Mar: trim hours to the forecast",d:"This store. Same fixes as Forecast & staffing in the Store view."},
+   {id:"rg8",sv:884,t:"Carlsbad: cut one 2:00 – 6:00 PM shift on Sat and Sun",d:"52.60 hrs over the labor budget."},
+   {id:"rg9",sv:726,t:"Oceanside: end Sunday closers by 10:00 PM",d:"Sunday evening sales are forecast 25% under Saturday."},
+   {id:"rg10",sv:567,t:"Encinitas: shorten Saturday mid shifts by 1 hr",d:"33.80 hrs over the labor budget."},
+   {id:"rg11",sv:0,t:"Build the shared template from the forecast",d:"The afternoon overlap is added every weekend whatever the forecast says.",g:"Stops it coming back"}]}
+];
+
+/* What's Going Well: 3 areas x 3 strengths, each with a small proof block */
+const LW={sales:56920,labor:13894.17,hours:653.5,ot:1186.40};
+const WELL5=[
+ ["Forecast & budget",ICO.fcst,[
+  {em:"Within 0.7% of target",t:"Tuesday and Wednesday are near budget",p:"Scheduled labor against the 20% target, from forecast sales.",chips:[["Tuesday","20.32%",1],["Wednesday","20.65%"],["Target","20.00%"]]},
+  {em:"Weekday template",t:"Weekdays sit close to the forecast",p:"Budget hours come from forecast sales at the 20% labor target.",table:{h:["","Budget hrs","Scheduled","Over"],r:[["Tue Sep 2","71.69","72.56","0.87",1],["Wed Sep 3","69.30","71.28","1.98",1],["Thu Sep 4","70.52","89.06","18.54"]]}},
+  {em:"+$1.88 per labor hour vs LW",t:"Sales per labor hour went up",p:"Forecast sales for every scheduled hour, this week against last week.",chips:[["This week","$88.98",1],["LW","$87.10"],["LY","$84.60"]]}]],
+ ["Hours & compliance",ICO.law,[
+  {em:"63% clean",t:"62 of 98 shifts have no warnings",p:"Monday is a completely clean day.",chips:[["Clean shifts","62",1],["All shifts","98"],["Clean days","Mon"]]},
+  {em:"0 weekday daily OT",t:"Weekday shifts stay under 8 hrs",p:"No Mon – Fri shift goes past 8 hrs, so all daily overtime sits on the weekend.",chips:[["Mon – Fri","0 shifts",1],["Sat – Sun","24 shifts"]]},
+  {em:"−$214 vs LW",t:"Overtime premium went down",p:"Daily and weekly overtime premium on the schedule as built.",chips:[["This week","$972",1],["LW","$1,186"],["LY","$1,040"]]}]],
+ ["Coverage",ICO.open,[
+  {em:"3 of 3 matched",t:"Every open shift has a ready replacement",p:"Each unassigned Friday shift has a free Line Cook in the same position, at straight time.",list:[["Fri 10:30 AM – 5:00 PM","Kevin Tran"],["Fri 3:00 – 9:00 PM","Carlos Mendoza"],["Fri 4:00 – 9:00 PM","Rosa Delgado"]]},
+  {em:"19 of 19 hrs",t:"A manager or shift lead covers every open hour",p:"Management is on the floor from open to close on Sunday.",chips:[["Covered","19 hrs",1],["Open hours","19 hrs"]]},
+  {em:"17 of 17 shifts",t:"Every Sunday shift is assigned and published",p:"Employees have all their Sunday shift details.",chips:[["Published","17",1],["Unassigned","0"]]}]]
+];
+
+/* ---------- state ---------- */
+const done=new Set(), plan=new Set();
+try{JSON.parse(localStorage.getItem("si-v5-done")||"[]").forEach(x=>done.add(x))}catch(e){}
+const save=()=>{try{localStorage.setItem("si-v5-done",JSON.stringify([...done]))}catch(e){}};
+let view="need", scope="store", target=TARGET, targetOn=false, selected=null, lastToggle=null;
+const openWhat=new Set(), openWho=new Set(), closedGrp=new Set();
+
+const P=id=>PROBS.find(p=>p.id===id);
+const fxOf=id=>FIXES.filter(f=>f.p===id);
+const saved=list=>list.filter(f=>done.has(f.id)).reduce((s,f)=>s+(f.sv||0),0);
+/* an issue in the shape the feed draws, for both scopes */
+function issues(){
+  if(scope==="region")return REGION.map(r=>({...r,sales:REGION_SALES,fx:r.fixes}));
+  return PROBS.map(p=>({...CARD[p.id],id:p.id,tier:p.tier,cat:UI[p.id].cat,ic:p.id,cost:p.cost,sum:UI[p.id].sum,sales:SALES,fx:fxOf(p.id)}));
+}
+const remOf=it=>Math.max(0,Math.round((it.cost-saved(it.fx))*100)/100);
+const pctS=(n,sales)=>(n/sales*100).toFixed(2)+"%";
+const AVOID=FIXES.filter(f=>f.p!=="open");
+const AVOID_ALL=AVOID.reduce((s,f)=>s+(f.sv||0),0);           // 2,356.03
+const liveLabor=()=>SCHED_LABOR-saved(AVOID);
+const pctNow=()=>liveLabor()/SALES*100;
+const BEST=(SCHED_LABOR-AVOID_ALL)/SALES*100;                    // 20.00%
+
+/* ---------- KPI strip ---------- */
+function renderKpis(){
+  const k=(cls,ic,l,v,pill,pc,b)=>`<div class="ki ${cls}"><span class="ki-ic">${svg(ic,17,2.2)}</span><div class="ki-tx"><span class="ki-l">${l}</span><span class="ki-v num">${v}</span><span class="ki-p num ${pc||""}">${pill}</span><span class="ki-b">${b}</span></div></div>`;
+  const hrs=656.34, splh=SALES/hrs, ot=PROBS.find(p=>p.id==="ot").cost;
+  $("#kstrip").innerHTML=
+    k("k-green",'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',"Forecast sales",money(SALES),`+${((SALES/LW.sales-1)*100).toFixed(1)}% vs LW`,"","Best: Encinitas $64.2k")+
+    k("k-red",'<path d="M4 19V5M4 19h16"/><path d="M8 14l3-3 3 2 5-6"/>',"Scheduled labor",money(SCHED_LABOR),`${(SCHED_LABOR/SALES*100).toFixed(2)}% of sales`,"","Best: Carlsbad 21.4%")+
+    k("k-amber",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',"Scheduled hours","656.34",`SPLH $${splh.toFixed(2)}`,"",`LW: ${LW.hours.toFixed(2)} hrs`)+
+    k("k-purple",ICO.ot,"Overtime premium",money(ot),`${pctS(ot,SALES)} of sales`,"",`LW: ${money(LW.ot)} (${pctS(LW.ot,LW.sales)})`);
+}
+
+/* ---------- scheduled labor card ---------- */
+function renderLc(){
+  /* the pill compares whatever the card shows: as built in Target mode, live (after done fixes) otherwise */
+  const now=pctNow(), lw=LW.labor/LW.sales*100, d=(targetOn?SCHED_LABOR/SALES*100:now)-lw, left=liveLabor()-(SCHED_LABOR-AVOID_ALL);
+  const pill=`<span class="lc-pill num ${d>0?"bad":""}">${d>0?"+":"−"}${Math.abs(d).toFixed(2)} pts vs LW</span>`;
+  const tg=`<button class="lc-tg" type="button" role="switch" aria-checked="${targetOn}" id="tgSw"><span class="lc-sw"></span>Target</button>`;
+  let main, side;
+  if(targetOn){
+    const gap=Math.max(0,SCHED_LABOR/SALES*100-target);
+    main=`<div class="lc-top"><span class="lc-l">Scheduled labor %</span>${pill}${tg}</div>
+      <div class="lc-row"><span class="lc-v num">${(SCHED_LABOR/SALES*100).toFixed(2)}%</span><span class="lc-s">target</span><span class="lc-to num" id="lcTo">${target.toFixed(2)}%</span><span class="lc-gap num" id="lcGap">▼ ${gap.toFixed(2)} pts</span></div>`;
+    side=`<div class="tg-box"><div class="tg-h"><label for="tgRange">Target labor %</label><b class="num" id="tgVal">${target.toFixed(2)}%</b></div>
+      <input type="range" id="tgRange" min="17" max="24" step="0.25" value="${target}" aria-label="Target labor %">
+      <div class="tg-ends num"><span>17%</span><span>${(SCHED_LABOR/SALES*100).toFixed(2)}% now</span></div></div>`;
+  }else if(view==="well"){
+    main=`<div class="lc-top"><span class="lc-l">Scheduled labor %</span>${tg}</div>
+      <div class="lc-pair"><div><div class="lc-v num">${now.toFixed(2)}%</div>${pill}</div>${svg('<path d="M5 12h14M13 6l6 6-6 6"/>',18)}<div><span class="lc-l">Lowest day</span><div class="lc-v g num">20.32%</div><span class="lc-s">Tuesday</span></div></div>`;
+    side=`<div class="lc-msg"><span class="okic">${svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',18,2.8)}</span><div>Scheduled labor % went down vs LW.<small>Scheduled labor as a share of forecast sales, ${(lw).toFixed(2)}% last week.</small></div></div>`;
+  }else{
+    const reached=left<.5;
+    main=`<div class="lc-top"><span class="lc-l">Scheduled labor %</span>${pill}${tg}</div>
+      <div class="lc-row"><span class="lc-v num">${now.toFixed(2)}%</span>${reached?`<span class="lc-gap ok">On target</span>`:`<span class="lc-s">can drop to</span><span class="lc-to num">${BEST.toFixed(2)}%</span><span class="lc-gap num">▼ ${(now-BEST).toFixed(2)} pts</span>`}</div>`;
+    side=`<div class="lc-msg"><div>${reached?`Every saving below is done, so this week’s schedule lands on its ${TARGET}% labor target.`:`You could add <b class="g num">${money(left)}</b> (<b class="g num">${pctS(left,SALES)}</b> of your sales) to your margin this week.`}<small>${reached?"Keep the fixes in next week’s template.":"Take the suggested actions below to get there."}</small></div></div>`;
+  }
+  $("#lc").innerHTML=`<div class="lc-main">${main}</div>${side}`;
+  $("#tgSw").onclick=()=>setTarget(!targetOn);
+  const r=$("#tgRange");
+  /* update the numbers in place so the slider keeps the pointer while dragging */
+  if(r)r.oninput=()=>{
+    target=+r.value;
+    const t=target.toFixed(2)+"%";
+    $("#tgVal").textContent=t;$("#lcTo").textContent=t;
+    $("#lcGap").textContent=`▼ ${Math.max(0,SCHED_LABOR/SALES*100-target).toFixed(2)} pts`;
+    renderTarget();
+  };
+}
+
+/* ---------- tabs ---------- */
+function renderCounts(){
+  const ns=PROBS.length, nr=REGION.length;
+  $("#wellN").textContent=WELL5.reduce((s,g)=>s+g[2].length,0);
+  $("#needN").textContent=ns+nr;
+  $("#nStore").textContent=ns;$("#nRegion").textContent=nr;
+}
+function show(v){
+  view=v;
+  $("#tbWell").setAttribute("aria-selected",v==="well");
+  $("#tbNeed").setAttribute("aria-selected",v==="need");
+  $("#v-well").classList.toggle("on",v==="well");
+  $("#v-need").classList.toggle("on",v==="need");
+  renderLc();
+  if(v==="need")requestAnimationFrame(()=>{sizeNa();spy()});
+}
+$("#tbWell").onclick=()=>show("well");
+$("#tbNeed").addEventListener("click",e=>{
+  const s=e.target.closest("[data-s]");
+  if(s&&s.dataset.s!==scope){scope=s.dataset.s;selected=null;document.querySelectorAll(".scope [role=tab]").forEach(b=>b.setAttribute("aria-selected",b===s));renderNeed();$("#feed").scrollTop=0}
+  show("need");
+});
+$("#tbNeed").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target===e.currentTarget){e.preventDefault();show("need")}});
+
+/* ---------- needs action: tiles + feed ---------- */
+function tileHTML(it,prev){
+  const rem=remOf(it), solved=it.fx.length&&it.fx.every(f=>done.has(f.id));
+  return `${!prev||prev.cat!==it.cat?`<div class="tl-cat ${it.tier}">${esc(it.cat)}</div>`:""}
+  <button type="button" class="tl ${it.tier} ${solved?"solved":""}" data-go="${it.id}" aria-current="${selected===it.id}">
+    <span class="tl-t">${esc(it.title)}</span>
+    <span class="tl-k"><span><b class="num">${pctS(rem,it.sales)}</b><small>of sales</small></span><span><b class="num">${money(rem,1)}</b><small>${it.risk?"at risk":"a week"}</small></span></span>
+    <span class="tl-h">Top 3</span>
+    ${it.top.map(([n,v])=>`<span class="tl-r"><span>${esc(n)}</span><b class="num">${money(v,1)}</b></span>`).join("")}
+  </button>`;
+}
+function issueHTML(it){
+  const rem=remOf(it), d=it.fx.filter(f=>done.has(f.id)).length, tot=it.bars.reduce((s,b)=>s+b[1],0);
+  const svd=saved(it.fx), isStore=scope==="store";
+  const rows=isStore?(EMP[it.id]||[]):it.stores;
+  return `<section class="grp card ${it.tier} ${closedGrp.has(it.id)?"closed":""}" id="g-${it.id}" data-id="${it.id}">
+    <header class="g-h"><span class="g-ic">${svg(ICO[it.ic],16,2.2)}</span>
+      <span class="g-t"><b>${esc(it.cat)}</b><small>1 issue</small></span>
+      <span class="g-amt num">${money(rem,1)} <span>(${pctS(rem,it.sales)} of sales)</span> ${it.risk?"at risk":"a week"}</span>
+      <button type="button" class="g-tg" data-grp="${it.id}" aria-expanded="${!closedGrp.has(it.id)}" aria-label="Show or hide ${esc(it.cat)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button></header>
+    <div class="g-b">
+      <div class="iss">
+        <div>
+          <h3>${esc(it.title)}</h3>
+          <p>${esc(it.sum)}</p>
+          <div class="big">
+            <div><b class="num">${pctS(rem,it.sales)}</b><span>Of ${isStore?"forecast":"district"} sales</span></div>
+            <div><b class="num">${money(rem,1)}</b><span>${esc(it.unit)}</span></div>
+            <div><b class="num">${it.count[0]}</b><span>${esc(it.count[1])}</span></div>
+          </div>
+          <div class="brk"><span class="brk-l">BREAKDOWN</span>
+            <span class="brk-bar" aria-hidden="true">${it.bars.map((b,i)=>`<i style="width:${b[1]/tot*100}%;background:${SEG[i]}"></i>`).join("")}</span>
+            ${it.bars.map((b,i)=>`<span class="brk-k"><i style="background:${SEG[i]}"></i>${esc(b[0])} <b class="num">${b[1]}</b><em class="num">${Math.round(b[1]/tot*100)}%</em></span>`).join("")}
+          </div>
+        </div>
+        <aside class="chk-box"><div class="chk-h">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',14,2.4)}WHAT TO CHECK</div>
+          <ol>${it.check.map(c=>`<li>${esc(c)}</li>`).join("")}</ol></aside>
+      </div>
+      <details class="more" data-what="${it.id}" ${openWhat.has(it.id)?"open":""}>
+        <summary>${CARET}What to do<span class="pv num">${plural(it.fx.length,"item")} · ${d} of ${it.fx.length} done${svd>=.5?` · <b>${money(svd,1)} saved</b>`:""}</span></summary>
+        <div class="tasks">${it.fx.map(taskHTML).join("")}</div>
+      </details>
+      <details class="more" data-who="${it.id}" ${openWho.has(it.id)?"open":""}>
+        <summary>${CARET}${isStore?"Who’s affected":"Stores affected"}<span class="pv num">${isStore?plural(rows.length,"employee"):plural(rows.length,"store")}</span></summary>
+        ${isStore?empTable(it,rows):storeTable(rows)}
+        ${isStore&&EMP_MORE[it.id]?`<p class="ppl-n">${esc(EMP_MORE[it.id])}</p>`:""}
+      </details>
+    </div>
+  </section>`;
+}
+function taskHTML(f){
+  const on=done.has(f.id);
+  const v=f.sv?`<span class="tk-v num">−${money(f.sv,1)}${f.ph?`<small>${WHEN[f.ph]}</small>`:""}</span>`:`<span class="tk-v nv">${esc(f.g||"No direct saving")}${f.ph?`<small>${WHEN[f.ph]}</small>`:""}</span>`;
+  return `<label class="task ${on?"done":""}"><input type="checkbox" class="chk" data-fx="${f.id}" ${on?"checked":""}><span class="tk-t">${esc(f.t)}</span>${v}<span class="tk-d">${esc(f.d)}</span></label>`;
+}
+function empTable(it,rows){
+  return `<div class="ppl"><table class="ptbl"><thead><tr><th>Employee</th><th>Issue</th><th>Shift</th><th class="r">Cost</th><th>Fix</th></tr></thead><tbody>${
+    rows.map(([n,role,items])=>items.map((x,j)=>`<tr>${j===0?`<td rowspan="${items.length}"><span class="nm"><i style="background:${avc(n)}">${ini(n)}</i><span>${esc(n)}<small>${esc(role)}</small></span></span></td>`:""}
+      <td><span class="tag">${esc(x[0])}</span><br>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="r"><span class="cost ${/^\$/.test(x[3])?"":"nt"}">${esc(x[3])}</span></td><td>${esc(x[4])}</td></tr>`).join("")).join("")
+  }</tbody></table></div>`;
+}
+function storeTable(rows){
+  return `<div class="ppl"><table class="ptbl"><thead><tr><th>Store</th><th class="r">Hrs / shifts</th><th>Where</th><th class="r">Cost a week</th><th>Fix</th></tr></thead><tbody>${
+    rows.map(([n,sub,a,b,c,f])=>`<tr><td><span class="nm"><i style="background:${avc(n)}">${svg(ICO.store,12,2.2)}</i><span>${esc(n)}<small>${esc(sub)}</small></span></span></td><td class="r num">${a}</td><td>${esc(b)}</td><td class="r"><span class="cost">${esc(c)}</span></td><td>${esc(f)}</td></tr>`).join("")
+  }</tbody></table></div>`;
+}
+function renderNeed(){
+  const list=issues();
+  if(!selected||!list.some(i=>i.id===selected))selected=list[0].id;
+  $("#tiles").innerHTML=list.map((it,i)=>tileHTML(it,list[i-1])).join("");
+  const feed=$("#feed"), st=feed.scrollTop;
+  feed.innerHTML=list.map(issueHTML).join("")+`<div class="feed-end">That’s every ${scope==="store"?"store":"regional"} issue for this week.</div>`;
+  feed.scrollTop=st;
+}
+function markTiles(){document.querySelectorAll(".tl").forEach(t=>t.setAttribute("aria-current",t.dataset.go===selected))}
+
+$("#tiles").addEventListener("click",e=>{
+  const t=e.target.closest("[data-go]");if(!t)return;
+  selected=t.dataset.go;markTiles();
+  const g=$("#g-"+selected), feed=$("#feed");
+  navLock=Date.now();
+  feed.scrollTo({top:g.offsetTop-feed.offsetTop,behavior:"smooth"});
+});
+const feedEl=$("#feed");
+feedEl.addEventListener("click",e=>{
+  const b=e.target.closest("[data-grp]");if(!b)return;
+  const id=b.dataset.grp;closedGrp.has(id)?closedGrp.delete(id):closedGrp.add(id);
+  const g=$("#g-"+id);g.classList.toggle("closed",closedGrp.has(id));b.setAttribute("aria-expanded",!closedGrp.has(id));
+});
+feedEl.addEventListener("toggle",e=>{
+  const d=e.target;if(!d.matches||!d.matches("details"))return;
+  const set=d.dataset.what?openWhat:openWho, id=d.dataset.what||d.dataset.who;
+  d.open?set.add(id):set.delete(id);
+},true);
+/* scroll spy: the tile follows the issue at the top of the feed */
+let navLock=0;
+function spy(){
+  if(Date.now()-navLock<700)return;
+  const feed=$("#feed"), top=feed.getBoundingClientRect().top+80;
+  let cur=null;
+  feed.querySelectorAll(".grp").forEach(g=>{if(g.getBoundingClientRect().top<=top)cur=g.dataset.id});
+  cur=cur||(feed.querySelector(".grp")||{}).dataset?.id;
+  if(cur&&cur!==selected){selected=cur;markTiles()}
+}
+feedEl.addEventListener("scroll",()=>requestAnimationFrame(spy),{passive:true});
+
+/* the workspace fills the rest of the visible window; tiles and feed scroll on their own */
+function sizeNa(){
+  const na=$("#na");if(!na||!na.offsetParent)return;
+  if(EMBED&&!hostVP)return;
+  const top=na.getBoundingClientRect().top+scrollY;
+  const vh=hostVP?hostVP.vh-hostVP.top:innerHeight;
+  const single=matchMedia("(max-width:900px)").matches;
+  const h=single?Math.max(420,Math.round(vh*.72)):Math.max(480,Math.min(1600,Math.round(vh-top-(EMBED?24:20))));
+  document.documentElement.style.setProperty("--na-h",h+"px");
+}
+addEventListener("resize",sizeNa);
+
+/* ---------- going well ---------- */
+function renderWell(){
+  $("#wellGrid").innerHTML=WELL5.map(([t,ic,items])=>`<div class="wgc card">
+    <div class="wgc-h"><span class="wgc-ic">${svg(ic,16)}</span><b>${t}</b><span class="meta">${plural(items.length,"strength")}</span></div>
+    ${items.map(w=>`<div class="wgi"><span class="ck">${TICK}</span><div><em class="num">${esc(w.em)}</em><b class="t">${esc(w.t)}</b><p>${esc(w.p)}</p>
+      ${w.chips?`<div class="chips">${w.chips.map(c=>`<span class="chip ${c[2]?"hi":""}"><small>${esc(c[0])}</small><b class="num">${esc(c[1])}</b></span>`).join("")}</div>`:""}
+      ${w.table?`<table class="mt num"><thead><tr>${w.table.h.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${w.table.r.map(r=>`<tr class="${r[4]?"hi":""}">${r.slice(0,4).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`:""}
+      ${w.list?`<div class="ml">${w.list.map(([a,b])=>`<div><span class="num">${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div>`:""}
+    </div></div>`).join("")}
+  </div>`).join("");
+}
+
+/* ---------- target mode ---------- */
+const LEVERS=[
+ {id:"trim",tier:"t-blue",ic:'<path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/>',t:"Trim hours to the forecast",s:"59.90 hrs over the 20% labor budget",p:["fcst"]},
+ {id:"ot",tier:"t-orange",ic:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',t:"Cut overtime premium",s:"24 weekend shifts past 8 hrs, 2 people past 40",p:["ot"]},
+ {id:"rate",tier:"t-purple",ic:ICO.rate,t:"Fix pay rates and paid-for-no-work hours",s:"Lower-rate swaps, overlaps, premiums",p:["rate","health","law"]}
+];
+const leverFx=l=>FIXES.filter(f=>l.p.includes(f.p)&&f.sv>0).sort((a,b)=>b.sv-a.sv);
+function renderTarget(){
+  const now=SCHED_LABOR/SALES*100, need=Math.max(0,(now-target)/100*SALES);
+  const ticked=AVOID.filter(f=>plan.has(f.id)).reduce((s,f)=>s+f.sv,0);
+  const lands=(SCHED_LABOR-ticked)/SALES*100, reached=ticked>=need-.5&&ticked>0;
+  const band=!plan.size?`<span>Tick the actions below to see your weekly saving.</span>`
+    :`<span>Ticked <b class="num">${money(ticked)}</b> a week · scheduled labor would be <b class="num">${lands.toFixed(2)}%</b>${reached?" · target reached":` · <b class="num">${money(need-ticked)}</b> to go`}</span><span class="bar"><i style="width:${need?Math.min(100,ticked/need*100):100}%"></i></span>`;
+  const el=$("#v-target"), lst=[...el.querySelectorAll(".lvc-list")].map(x=>x.scrollTop);
+  el.innerHTML=`<div class="tg-head"><span class="amt num">${money(need)}</span>a week to save (<b class="num">${pctS(need,SALES)}</b> of sales) to bring scheduled labor from <b class="num">${now.toFixed(2)}%</b> to <b class="num">${target.toFixed(2)}%</b>. These actions add up to <b class="num">${money(AVOID_ALL)}</b>.</div>
+   <div class="tg-band ${reached?"ok":""}">${band}</div>
+   <div class="lv">${LEVERS.map(l=>{const fx=leverFx(l),sum=fx.reduce((s,f)=>s+f.sv,0);
+     return `<div class="lvc ${l.tier}"><div class="lvc-h"><span class="lvc-ic">${svg(l.ic,15,2.2)}</span><div><b>${l.t}</b><small>${l.s}</small></div><div class="tot"><b class="num">${money(sum)}</b><small class="num">${pctS(sum,SALES)} of sales</small></div></div>
+       <div class="lvc-list">${fx.map(f=>`<label class="lvr ${plan.has(f.id)?"on":""}"><input type="checkbox" class="chk" data-plan="${f.id}" ${plan.has(f.id)?"checked":""}><span class="tk-t">${esc(f.t)}</span><span class="tk-v num">−${money(f.sv)}</span><span class="tk-d">${esc(f.d)}</span></label>`).join("")}</div></div>`}).join("")}</div>`;
+  el.querySelectorAll(".lvc-list").forEach((x,i)=>x.scrollTop=lst[i]||0);
+}
+$("#v-target").addEventListener("change",e=>{
+  const id=e.target.dataset.plan;if(!id)return;
+  e.target.checked?plan.add(id):plan.delete(id);renderTarget();
+});
+function setTarget(on){
+  targetOn=on;
+  $("#normal").hidden=on;$("#v-target").hidden=!on;
+  renderLc();if(on)renderTarget();else show(view);
+}
+
+/* ---------- ticking a fix ---------- */
+document.addEventListener("change",e=>{
+  const id=e.target.dataset.fx;if(!id)return;
+  const was=done.has(id);
+  e.target.checked?done.add(id):done.delete(id);
+  lastToggle={id,was};save();
+  const all=[...FIXES,...REGION.flatMap(r=>r.fixes)], f=all.find(x=>x.id===id);
+  toast(e.target.checked?(f.sv?`Done · ${money(f.sv,1)} a week saved`:"Marked as done"):"Marked as not done");
+  rerender();
+});
+function rerender(){renderLc();renderNeed();markTiles()}
+let tt;
+function toast(m,undo=true){
+  if(EMBED){toHost({type:"si-v3-toast",msg:m,undo});return}
+  $("#toastMsg").textContent=m;$("#undo").style.display=undo?"":"none";
+  const t=$("#toast");t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600);
+}
+function undoLast(){if(!lastToggle)return;lastToggle.was?done.add(lastToggle.id):done.delete(lastToggle.id);lastToggle=null;save();rerender();$("#toast").classList.remove("on")}
+$("#undo").onclick=undoLast;
+$("#refresh").onclick=()=>toast("Insights are up to date",false);
+$("#wkBtn").onclick=()=>toast("Sample data covers the week of Sep 1 – 7 only",false);
+["#cmpSel","#schSel"].forEach(s=>$(s).onchange=()=>{$("#apply").disabled=false});
+$("#apply").onclick=()=>{$("#apply").disabled=true;toast("Filters applied",false)};
+
+/* ---------- start ---------- */
+renderKpis();renderCounts();renderWell();renderNeed();show("need");
+if(EMBED){new ResizeObserver(postHeight).observe(document.body);toHost({type:"si-v3-ready"})}
+else requestAnimationFrame(sizeNa);
+</script>
+</body>
+</html>

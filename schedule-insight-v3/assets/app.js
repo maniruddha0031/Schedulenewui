@@ -17,7 +17,8 @@ function siSwitchTab(tab){
   // Insights.html (#tab-insights-v3) and wins over the V1 flag.
   // "Enable New Insight Design" on: the Insights tab shows the new screen
   // (#tab-insights-v2); off: the original panel, exactly as before
-  const v3 = tab === 'insights' && siIsNewDesignV2();
+  // "Enable Schedule_Insight_V5" also uses that frame (it loads Schedule Insights V5.html)
+  const v3 = tab === 'insights' && (siIsNewDesignV2() || document.body.classList.contains('si-v5'));
   const newDesign = tab === 'insights' && !v3 && siIsNewDesign();
   const panelId = v3 ? 'tab-insights-v3' : newDesign ? 'tab-insights-v2' : 'tab-' + tab;
   document.querySelectorAll('.si-panel').forEach(p => p.classList.toggle('active', p.id === panelId));

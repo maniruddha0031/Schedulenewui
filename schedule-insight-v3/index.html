@@ -150,6 +150,10 @@ html.si-embed-dd, html.si-embed-dd body { background: transparent !important; }
                 <span class="pm-toggle-tx">Enable Schedule_Insight_V4</span>
                 <button type="button" class="pm-switch" id="si-v4-switch" role="switch" aria-checked="true" onclick="siSetInsightV4(!document.body.classList.contains('si-v4'))"><i></i></button>
               </label>
+              <label class="pm-toggle" title="Insights in the inventory model: What's Going Well, Needs Action by store and region, and a labor target with actions (Schedule Insights V5). Off shows the version above.">
+                <span class="pm-toggle-tx">Enable Schedule_Insight_V5</span>
+                <button type="button" class="pm-switch" id="si-v5-switch" role="switch" aria-checked="true" onclick="siSetInsightV5(!document.body.classList.contains('si-v5'))"><i></i></button>
+              </label>
             </div>
             <div class="pm-sec">
               <button class="pm-item danger"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</button>
@@ -228,13 +232,35 @@ function siSetInsightV4(on){
   const sw = document.getElementById('si-v4-switch');
   if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
   try { localStorage.setItem(SI_V4_KEY, on ? '1' : '0'); } catch (e) {}
+  siInsightFrameSrc();
+}
+/* Profile menu flag "Enable Schedule_Insight_V5" (default ON): the Insights tab shows
+   Schedule Insights V5.html (the inventory-insights model with schedule data). It wins
+   over V4 and over "Enable New Insight design_V2", so switching it on always shows V5.
+   Off: everything is exactly as before. Remembered per browser. */
+const SI_V5_KEY = 'si-insight-v5';
+function siSetInsightV5(on){
+  document.body.classList.toggle('si-v5', !!on);
+  const sw = document.getElementById('si-v5-switch');
+  if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  try { localStorage.setItem(SI_V5_KEY, on ? '1' : '0'); } catch (e) {}
+  siInsightFrameSrc();
+  const cur = document.querySelector('.si-tab.active');
+  // while the page is still loading, app.js shows the right panel on DOMContentLoaded
+  if (cur && document.readyState !== 'loading' && typeof siSwitchTab === 'function') siSwitchTab(cur.dataset.tab);
+}
+/* which page the Insights frame loads: V5 > V4 > the original Schedule Insights.html */
+function siInsightFrameSrc(){
   const f = document.getElementById('si-v3-frame');
   if (!f) return;
-  const src = on ? 'Schedule%20Insights%20V4.html' : 'Schedule%20Insights.html';
+  const b = document.body.classList;
+  const src = b.contains('si-v5') ? 'Schedule%20Insights%20V5.html' : b.contains('si-v4') ? 'Schedule%20Insights%20V4.html' : 'Schedule%20Insights.html';
   f.dataset.src = src;
-  if (f.getAttribute('src') && f.getAttribute('src') !== src) f.setAttribute('src', src);
+  if (b.contains('si-v5') && !f.getAttribute('src')) f.setAttribute('src', src);
+  else if (f.getAttribute('src') && f.getAttribute('src') !== src) f.setAttribute('src', src);
 }
 (function(){ let on = true; try { on = localStorage.getItem(SI_V4_KEY) !== '0'; } catch (e) {} siSetInsightV4(on); })();
+(function(){ let on = true; try { on = localStorage.getItem(SI_V5_KEY) !== '0'; } catch (e) {} siSetInsightV5(on); })();
 
 /* Profile menu flag "Hide how to fix" (default on): the Insights screen hides only the How to fix it
    tile; the fix steps stay in Needs Attention. Remembered per browser. */
