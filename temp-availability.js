@@ -154,7 +154,17 @@
         log: [{ t: 'Submitted', at: `${addDays(T, -2)}T18:40`, by: e.name }, { t: 'Approved', at: `${addDays(T, -1)}T09:15`, by: 'Priya Sharma' }] });
       write(KEY, s);
     }
-    CACHE = s; return s;
+    CACHE = s;
+    if (!s.demoApprove1) {                               // demo (one time): approve the first crew member's pending request that is running today
+      const T = TODAY(), at = NOW();
+      s.recs.filter(r => same(r.empId, 0) && r.status === 'pending' && r.start <= T && r.end >= T).forEach(r => {
+        Object.assign(r, { status: 'approved', decidedAt: at, decidedBy: 'Priya Sharma', note: '' });
+        (r.log = r.log || []).push({ t: 'Approved', at, by: 'Priya Sharma' });
+        trimOverlaps(r);
+      });
+      s.demoApprove1 = true; write(KEY, s);
+    }
+    return s;
   }
   function save() { write(KEY, load()); notify(false); }
   function notify(remote) { listeners.forEach(f => { try { f(remote); } catch (e) {} }); }

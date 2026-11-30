@@ -358,27 +358,30 @@
     const tag = off ? '' : end <= 19 ? `<span class="ae-tchip ae-tat" style="left:calc(${pct(end)} + 6px)">${esc(tp.label)}</span>`
       : `<span class="ae-tchip ae-tat" style="right:calc(${pct(24 - start)} + 6px)">${esc(tp.label)}</span>`;
     return `<div class="ae-lr ae-tmp" data-aek="${o.k}">
-      <div class="ae-lbl"><b>${esc(LB.short(o))}${o.today ? ' <span class="ae-today">Today</span>' : ''}</b>${tp.date ? `<small>${esc(tp.date)}</small>` : ''}</div>
+      <div class="ae-lbl"><b>${esc(LB.short(o))}${o.today ? ' <span class="ae-today">Today</span>' : ''}</b></div>
       <div class="ae-trk ro">${ranges(row).map(([x, y]) => `<div class="ae-blk ae-rb" style="left:${pct(x)};width:${pct(y - x)}" title="Regular: ${tLong(x)} – ${tLong(y)}"><span>${blockLabel(x, y)}</span></div>`).join('')}
         ${off ? `<div class="ae-ts ae-toff" style="left:0;width:100%"><span><b>Temporary · Unavailable</b> ${esc(tp.range)}</span></div>`
           : rs.map(([x, y]) => `<div class="ae-ts" style="left:${pct(x)};width:${pct(y - x)}" title="Temporary: ${tLong(x)} – ${tLong(y)}"><span>${blockLabel(x, y)}</span></div>`).join('') + tag}</div>
       <div class="ae-vsum"><b>${fmtR(row)}</b><small>${hrs(row)} hrs</small><span class="ae-tsum">Temp: ${off ? 'Off' : fmtR(tp.row) + ' · ' + hrs(tp.row) + ' hrs'}</span></div>
     </div>`;
   }
-  /* temporary records that apply in the next 7 days, keyed by weekday ('d0'..'d6'), or null.
+  /* temporary records in effect today, keyed by weekday ('d0'..'d6'), or null.
      eff(iso) -> { rec, row } | null (TA.effective for one employee) */
   function tempWeek(eff, today) {
     const add = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const dm = iso => [+iso.slice(8, 10), M[+iso.slice(5, 7) - 1]];
     const rng = (a, b) => { const [d1, m1] = dm(a), [d2, m2] = dm(b); return a === b ? `${d1} ${m1}` : m1 === m2 ? `${d1}–${d2} ${m1}` : `${d1} ${m1} – ${d2} ${m2}`; };
+    // only records in effect today count; every weekday that falls inside such a record's dates gets its
+    // hours (past dates of the range too, e.g. last Thu – this Wed shows on all 7 days). When the range is
+    // longer than a week, the date nearest today wins (today, then the coming days, then the past days).
     const out = {}; let any = null;
-    for (let i = 0; i < 7; i++) {
-      const iso = add(today, i), e = eff(iso);
-      if (!e) continue;
-      out['d' + new Date(iso + 'T00:00:00Z').getUTCDay()] = { row: e.row, label: 'Temp · ' + rng(e.rec.start, e.rec.end), range: rng(e.rec.start, e.rec.end), rec: e.rec, date: rng(iso, iso) };
+    [0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6].forEach(i => {
+      const iso = add(today, i), e = eff(iso), k = 'd' + new Date(iso + 'T00:00:00Z').getUTCDay();
+      if (!e || out[k] || e.rec.start > today || e.rec.end < today) return;
+      out[k] = { row: e.row, label: 'Temp · ' + rng(e.rec.start, e.rec.end), range: rng(e.rec.start, e.rec.end), rec: e.rec, date: rng(iso, iso) };
       if (!any) any = e.rec;
-    }
+    });
     return any ? { map: out, first: any, range: rng(any.start, any.end) } : null;
   }
 
