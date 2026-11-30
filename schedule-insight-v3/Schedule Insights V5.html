@@ -12,8 +12,10 @@
   Schedule Insights V5 (profile menu flag "Enable Schedule_Insight_V5", default off).
   Same layout model as Zip Inventory Insights: KPI strip + labor % card with a
   Target mode, What's Going Well / Needs Action (Store | Regional), category
-  tiles on the left and an issue feed with What to check, a breakdown bar and
-  collapsible What to do / Who's affected lists. Schedule data only: the week
+  tiles on the left and an issue feed with What to check, a breakdown bar,
+  affected employees as links (popover) and a collapsible What to do table
+  whose rows drill through to the people and rows they touch. Week picker and
+  group expand/collapse follow Zip Clock Insights. Schedule data only: the week
   of Sep 1 - 7, 2026, the same problems and fixes as Schedule Insights V4.
 -->
 <style>
@@ -327,6 +329,132 @@ details.more>summary .pv b{font-weight:500;color:var(--green)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{background:none;border:0;color:var(--blue);font-weight:700;padding:0}
 
+/* ===================== WEEK PICKER (Zip Clock model) ===================== */
+.pb-g{display:flex;align-items:center;gap:8px}
+.pb-l{font-size:13px;font-weight:600;color:var(--ink)}
+.rgb{display:inline-flex;align-items:center;gap:8px;height:30px;font-size:13px;font-weight:500;color:var(--ink);background:var(--surface);border:1.5px solid var(--blue-ic);border-radius:999px;padding:0 14px 0 9px;white-space:nowrap}
+.rgb svg{color:var(--ink-3);flex:none}
+.rgb:hover,.rgb[aria-expanded="true"]{box-shadow:0 0 0 3px var(--blue-soft)}
+.rgp{position:fixed;z-index:90;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px -12px rgba(15,23,42,.35);overflow:hidden;color:var(--ink);width:476px;max-width:calc(100vw - 24px)}
+.rgp-hd{display:grid;grid-template-columns:1fr 1fr;background:#525C69;color:#fff}
+.rgp-hd>div{padding:8px 0 4px}.rgp-hd>div+div{border-left:1px solid rgba(255,255,255,.12)}
+.rgp-mt{display:flex;align-items:center;justify-content:center;position:relative;height:24px;font-weight:700;font-size:13.5px}
+.rgp-nav{position:absolute;top:0;width:28px;height:24px;display:grid;place-items:center;border:0;background:none;color:#fff;padding:0;font-size:20px;line-height:1;font-weight:700}
+.rgp-nav.l{left:8px}.rgp-nav.r{right:8px}.rgp-nav:disabled{opacity:.3;cursor:default}.rgp-nav:hover:not(:disabled){color:#BFE9FB}
+.rgp-dw{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;font-weight:700;text-align:center;padding:6px 6px 2px}
+.rgp-bd{display:grid;grid-template-columns:1fr 1fr}.rgp-bd>div{padding:8px 6px}.rgp-bd>div+div{border-left:1px solid var(--line)}
+.rgp-g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px}
+.rgp-d{height:30px;border:0;background:none;font-size:13.5px;color:var(--ink);padding:0;font-variant-numeric:tabular-nums}
+.rgp-d:hover:not(:disabled):not(.s):not(.e){background:var(--sunken);border-radius:6px}
+.rgp-d:disabled{color:var(--ink-4);opacity:.45;cursor:default}
+.rgp-d.in{background:#EAF7FD;color:#1EA7E1}
+.rgp-d.s,.rgp-d.e{background:#29B6F6;color:#fff;font-weight:600}
+.rgp-d.s{border-radius:8px 0 0 8px}.rgp-d.e{border-radius:0 8px 8px 0}
+.rgp-d.has::after{content:"";display:block;width:4px;height:4px;border-radius:50%;background:currentColor;margin:-3px auto 0;opacity:.7}
+.rgp-sel{text-align:center;font-size:12.5px;color:var(--ink-3);padding:0 0 8px}.rgp-sel b{color:var(--ink)}
+.rgp-f{display:flex;justify-content:center;gap:40px;padding:10px 0 12px;border-top:1px solid var(--line)}
+.rgp-f button{min-width:84px;height:30px;border-radius:999px;font-size:13.5px;font-weight:500;padding:0 18px}
+.rgp-cl{background:var(--surface);color:#E5484D;border:1.5px solid #E5484D}.rgp-cl:hover{background:#FFF1F1}
+.rgp-ap{background:#4CC787;color:#fff;border:1.5px solid #4CC787}.rgp-ap:hover:not(:disabled){background:#3DB676}.rgp-ap:disabled{opacity:.45;cursor:default}
+
+/* ===================== ISSUE GROUPS: expand / collapse ===================== */
+.g-h{cursor:pointer;user-select:none}
+.g-h:hover{background:color-mix(in srgb,var(--tc-soft) 100%,var(--surface))}
+.grp.closed .g-amt{opacity:.9}
+
+/* affected employees, as links */
+.aff{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;margin-top:12px;font-size:13px;color:var(--ink-3)}
+.aff-l{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-3);margin-right:4px}
+.elink{background:none;border:0;padding:0;font-weight:600;color:var(--blue);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue) 40%,transparent);text-underline-offset:2px;cursor:pointer;font-size:inherit}
+.elink:hover{text-decoration-color:var(--blue)}
+.aff .sep{color:var(--ink-4)}
+
+/* employee popover */
+.ep{position:fixed;z-index:95;width:440px;max-width:calc(100vw - 24px);max-height:min(460px,80vh);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(15,23,42,.35)}
+.ep-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line-2);background:var(--soft);position:sticky;top:0}
+.ep-h i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:700;color:#fff;flex:none}
+.ep-h b{display:block;font-size:14.5px}.ep-h small{display:block;font-size:12px;color:var(--ink-3)}
+.ep-h .ep-c{margin-left:auto;text-align:right}.ep-h .ep-c b{color:var(--red)}
+.ep-x{border:0;background:none;font-size:20px;line-height:1;color:var(--ink-3);padding:2px 6px;border-radius:6px;margin-left:6px}.ep-x:hover{background:var(--sunken)}
+.ep-s{padding:10px 14px}.ep-s+.ep-s{border-top:1px solid var(--line-2)}
+.ep-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.ep-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;font-size:13px}
+.ep-i+.ep-i{border-top:1px dashed var(--line-2)}
+.ep-i .tag{justify-self:start}
+.ep-i small{grid-column:1;color:var(--ink-3)}
+.ep-i .cost{grid-column:2;grid-row:1 / span 3;align-self:center;font-weight:700;color:var(--red);white-space:nowrap}
+.ep-i .cost.nt{color:var(--ink-3);font-weight:500}
+.ep-a{display:flex;gap:9px;align-items:flex-start;font-size:13px;padding:5px 0;cursor:pointer}
+.ep-a .chk{flex:none;margin-top:1px}
+.ep-a.done span{text-decoration:line-through;color:var(--ink-3)}
+
+/* ===================== WHAT TO DO: action table with drilldown ===================== */
+.td-sec{border-top:1px solid var(--line-2);background:var(--soft)}
+.td-h{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px 10px 20px}
+.td-tg{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:4px 6px 4px 2px;margin-left:-2px;border-radius:6px;font-weight:600;font-size:14px}
+.td-tg:hover{background:var(--sunken)}
+.td-tg .caret{transition:transform .2s;color:var(--ink-3);transform:rotate(90deg)}
+.td-sec.closed .td-tg .caret{transform:rotate(0)}
+.td-tg .pv{font-weight:400;font-size:13px;color:var(--ink-3)}.td-tg .pv b{font-weight:600;color:var(--green)}
+.td-days{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.td-days .meta{font-size:12.5px;color:var(--ink-4)}
+.dchip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--tc-soft);color:var(--tc);border:1px solid var(--tc-line)}
+.dchip b{margin-right:4px}
+.td-cx{display:inline-flex;align-items:center;gap:6px;height:30px;border-radius:8px;border:0;background:var(--blue-ic);color:#fff;font-weight:700;font-size:12.5px;padding:0 11px 0 9px;white-space:nowrap}
+.td-cx:hover{background:#1446B8}
+.td-sec.closed .td-b{display:none}
+.td-b{padding:0 14px 14px}
+.td-tw{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--surface)}
+.td-tbl{width:100%;min-width:720px;border-collapse:collapse;font-size:13.5px}
+.td-tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--ink-3);background:var(--soft);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.td-tbl td{padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+.td-tbl th.r,.td-tbl td.r{text-align:right}
+.td-tbl tr:last-child>td{border-bottom:0}
+.td-tbl tr.tdr{cursor:pointer}
+.td-tbl tr.tdr:hover>td{background:var(--soft)}
+.td-tbl tr.tdr.open>td{background:var(--blue-soft);border-bottom-color:transparent}
+.td-a{display:flex;gap:10px;align-items:flex-start}
+.td-a .chk{flex:none;margin-top:1px}
+.td-t{display:block;font-weight:600;color:var(--ink);line-height:1.35}
+.td-d{display:block;font-size:12.5px;color:var(--ink-3);margin-top:3px;line-height:1.4}
+.tdr.done .td-t{color:var(--ink-4);text-decoration:line-through}
+.tdr.done .td-d,.tdr.done .td-sv,.tdr.done .td-g{opacity:.55}
+.td-w{white-space:nowrap;width:1%}
+.td-wl{font-size:12.5px;color:var(--ink-3)}
+.badge-td{display:inline-block;font-size:11.5px;font-weight:700;color:var(--red);background:var(--red-soft);border-radius:999px;padding:3px 8px}
+.td-c{white-space:nowrap;width:1%}
+.td-cn{display:inline-block;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--sunken);border-radius:999px;padding:2px 9px}
+.td-sv{white-space:nowrap;width:1%}
+.td-sv b{display:block;font-weight:700;color:var(--green)}
+.td-sv b.none{color:var(--ink-4);font-weight:600}
+.td-g{width:1%;white-space:nowrap;font-size:12.5px;color:var(--ink-2);font-weight:600}
+.td-go{width:28px;text-align:right;color:var(--ink-4)}
+.td-go .caret{transition:transform .15s}
+.tdr.open .td-go .caret{transform:rotate(90deg);color:var(--blue)}
+.td-tbl tr.tdr-x>td{background:var(--blue-soft);padding:2px 12px 14px 12px}
+.td-dx{display:flex;flex-direction:column;gap:12px;border:1px solid var(--blue-line);background:var(--surface);border-radius:10px;padding:12px 14px}
+.ddg-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.sub-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.sub-t th{text-align:left;font-size:11px;font-weight:600;color:var(--ink-3);background:var(--soft);padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.sub-t td{padding:7px 10px;border-bottom:1px solid var(--line-2);vertical-align:top;color:var(--ink-2)}
+.sub-t tr:last-child td{border-bottom:0}
+.sub-t .r{text-align:right;white-space:nowrap}
+.sub-w{border:1px solid var(--line);border-radius:8px;overflow:auto}
+.td-none{margin:0;font-size:12.5px;color:var(--ink-3)}
+.td-more{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:10px}
+.td-more .fl{margin-left:auto;font-size:12.5px;color:var(--ink-4)}
+.linkbtn{background:none;border:0;padding:0;color:var(--blue);font-weight:600;font-size:13px}
+.linkbtn:hover{text-decoration:underline}
+.td-all{margin-top:12px}
+.td-all .ppl{margin:0}
+.fp{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:2px 7px;white-space:nowrap}
+.fp-m{color:var(--green);background:var(--green-soft)}.fp-a{color:var(--blue);background:var(--blue-soft)}.fp-r{color:var(--orange);background:var(--orange-soft)}.fp-n{color:var(--ink-3);background:var(--sunken)}
+.neg{color:var(--red);font-weight:600}.pos{color:var(--green);font-weight:600}
+.ct{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.ct-law{background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
+.ct-ot{background:var(--orange-soft);color:var(--orange);border:1px solid var(--orange-line)}
+.ct-offer{background:var(--yellow-soft);color:var(--yellow);border:1px solid var(--yellow-line)}
+
 /* ===================== RESPONSIVE ===================== */
 @media (max-width:1500px){.top{grid-template-columns:1fr}.iss{grid-template-columns:minmax(0,1fr) 260px}}
 @media (max-width:1180px){.wg,.lv{grid-template-columns:1fr}.iss{grid-template-columns:1fr}.kstrip{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.ki:nth-child(3){border-left:0;padding-left:4px}}
@@ -348,13 +476,9 @@ details.more>summary .pv b{font-weight:500;color:var(--green)}
   <!-- filter bar -->
   <section class="dbar card" aria-label="Filters">
     <div class="db-l">
-      <label for="wkBtn">Week</label>
-      <button class="db-f num" id="wkBtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>09/01/2026 – 09/07/2026</button>
+      <div class="pb-g"><span class="pb-l" id="stL">Store</span><select class="db-f" id="stPick" aria-labelledby="stL"><option>085 - Del Mar</option></select></div>
       <span class="db-sep"></span>
-      <label for="cmpSel">Compare to</label>
-      <select class="db-f" id="cmpSel"><option value="lw">Last week</option><option value="ly">Last year</option></select>
-      <label for="schSel">Schedule</label>
-      <select class="db-f" id="schSel"><option>Published</option><option>Draft</option></select>
+      <div class="pb-g"><span class="pb-l" id="wkL">Week</span><button type="button" class="rgb num" id="wkBtn" aria-labelledby="wkL wkTxt" aria-haspopup="dialog" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="wkTxt">09/01/2026-09/07/2026</span></button></div>
       <button class="db-apply" id="apply" type="button" disabled>Apply</button>
     </div>
     <div class="db-r">
@@ -782,7 +906,8 @@ const done=new Set(), plan=new Set();
 try{JSON.parse(localStorage.getItem("si-v5-done")||"[]").forEach(x=>done.add(x))}catch(e){}
 const save=()=>{try{localStorage.setItem("si-v5-done",JSON.stringify([...done]))}catch(e){}};
 let view="need", scope="store", target=TARGET, targetOn=false, selected=null, lastToggle=null;
-const openWhat=new Set(), openWho=new Set(), closedGrp=new Set();
+const openWhat=new Set(), closedGrp=new Set();
+let grpScope=null;   /* first issue opens, the rest start collapsed, per scope */
 
 const P=id=>PROBS.find(p=>p.id===id);
 const fxOf=id=>FIXES.filter(f=>f.p===id);
@@ -888,7 +1013,7 @@ function issueHTML(it){
   const svd=saved(it.fx), isStore=scope==="store";
   const rows=isStore?(EMP[it.id]||[]):it.stores;
   return `<section class="grp card ${it.tier} ${closedGrp.has(it.id)?"closed":""}" id="g-${it.id}" data-id="${it.id}">
-    <header class="g-h"><span class="g-ic">${svg(ICO[it.ic],16,2.2)}</span>
+    <header class="g-h" data-grp="${it.id}"><span class="g-ic">${svg(ICO[it.ic],16,2.2)}</span>
       <span class="g-t"><b>${esc(it.cat)}</b><small>1 issue</small></span>
       <span class="g-amt num">${money(rem,1)} <span>(${pctS(rem,it.sales)} of sales)</span> ${it.risk?"at risk":"a week"}</span>
       <button type="button" class="g-tg" data-grp="${it.id}" aria-expanded="${!closedGrp.has(it.id)}" aria-label="Show or hide ${esc(it.cat)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button></header>
@@ -906,22 +1031,153 @@ function issueHTML(it){
             <span class="brk-bar" aria-hidden="true">${it.bars.map((b,i)=>`<i style="width:${b[1]/tot*100}%;background:${SEG[i]}"></i>`).join("")}</span>
             ${it.bars.map((b,i)=>`<span class="brk-k"><i style="background:${SEG[i]}"></i>${esc(b[0])} <b class="num">${b[1]}</b><em class="num">${Math.round(b[1]/tot*100)}%</em></span>`).join("")}
           </div>
+          ${affHTML(it)}
         </div>
         <aside class="chk-box"><div class="chk-h">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',14,2.4)}WHAT TO CHECK</div>
           <ol>${it.check.map(c=>`<li>${esc(c)}</li>`).join("")}</ol></aside>
       </div>
-      <details class="more" data-what="${it.id}" ${openWhat.has(it.id)?"open":""}>
-        <summary>${CARET}What to do<span class="pv num">${plural(it.fx.length,"item")} · ${d} of ${it.fx.length} done${svd>=.5?` · <b>${money(svd,1)} saved</b>`:""}</span></summary>
-        <div class="tasks">${it.fx.map(taskHTML).join("")}</div>
-      </details>
-      <details class="more" data-who="${it.id}" ${openWho.has(it.id)?"open":""}>
-        <summary>${CARET}${isStore?"Who’s affected":"Stores affected"}<span class="pv num">${isStore?plural(rows.length,"employee"):plural(rows.length,"store")}</span></summary>
-        ${isStore?empTable(it,rows):storeTable(rows)}
-        ${isStore&&EMP_MORE[it.id]?`<p class="ppl-n">${esc(EMP_MORE[it.id])}</p>`:""}
-      </details>
+      ${todoHTML(it,d,svd)}
     </div>
   </section>`;
 }
+
+/* ---------- employees (or stores) on an issue, shown as links ---------- */
+/* {n, role, items:[[tag, issue, shift, cost, fix]], store:[row]} */
+function ents(it){
+  if(scope==="region")return (it.stores||[]).map(s=>({n:s[0],role:s[1],store:s,items:[[it.cat,s[2]+" "+(it.barUnit||"")+" · "+s[3],s[1],s[4],s[5]]]}));
+  return (EMP[it.id]||[]).map(([n,role,items])=>({n,role,items}));
+}
+const entCost=e=>e.items.reduce((s,x)=>s+(/^\$/.test(x[3])?+x[3].replace(/[$,]/g,""):0),0);
+const elink=(n,iss)=>`<button type="button" class="elink" data-emp="${esc(n)}" data-iss="${iss}">${esc(n)}</button>`;
+/* turn every employee name in a piece of text into a link */
+function linkify(text,it){
+  let h=esc(text);
+  ents(it).slice().sort((a,b)=>b.n.length-a.n.length).forEach(e=>{
+    const n=esc(e.n);if(!h.includes(n))return;
+    h=h.split(n).join("\u0000"+e.n+"\u0001");
+  });
+  return h.replace(/\u0000([^\u0001]+)\u0001/g,(m,n)=>elink(n,it.id));
+}
+function affHTML(it){
+  const E=ents(it);if(!E.length)return"";
+  const SHOW=6, more=E.length-SHOW;
+  return `<div class="aff"><span class="aff-l">${scope==="region"?"STORES AFFECTED":"EMPLOYEES AFFECTED"}</span>${
+    E.slice(0,SHOW).map((e,i)=>(i?'<span class="sep">·</span>':"")+elink(e.n,it.id)).join("")}${
+    more>0?`<span class="sep">·</span><button type="button" class="linkbtn" data-allppl="${it.id}">+${more} more</button>`:""}</div>`;
+}
+
+/* ---------- What to do: actions are the rows, each drills through ---------- */
+const TODO_SHOWN=4;
+const openTd=new Set(), allTodo=new Set(), tdAll=new Set();
+const DAYW={Monday:"Mon",Tuesday:"Tue",Wednesday:"Wed",Thursday:"Thu",Friday:"Fri",Saturday:"Sat",Sunday:"Sun"};
+const txt=v=>String(v).replace(/<[^>]*>/g,"");
+const isTot=r=>/^(Week|Total|Net|All|Other)\b/i.test(txt(r[0]));
+const isDayT=t=>t.r.filter(r=>/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/.test(txt(r[0]))).length>=4;
+function tdLinks(it,f){
+  const s=f.t+" "+(f.d||"");
+  const E=ents(it).filter(e=>s.includes(e.n));
+  if(scope==="region")return {E,tabs:[]};
+  const days=Object.keys(DAYW).filter(d=>new RegExp("\\b"+d+"\\b").test(s)).map(d=>DAYW[d]);
+  if(/weekend/i.test(s))days.push("Sat","Sun");
+  const names=E.map(e=>e.n);
+  const tabs=((P(it.id)||{}).tables||[]).map(t=>({t,r:t.r.filter(r=>{if(isTot(r))return false;const c=txt(r[0]);
+    return names.some(n=>c.includes(n))||(isDayT(t)&&days.some(d=>c.startsWith(d)))})})).filter(x=>x.r.length);
+  return {E,tabs};
+}
+function entTable(E,it){
+  return `<div class="sub-w"><table class="sub-t"><thead><tr><th>${scope==="region"?"Store":"Employee"}</th><th>Issue</th><th>${scope==="region"?"Where":"Shift"}</th><th class="r">Cost</th><th>Fix</th></tr></thead><tbody>${
+    E.map(e=>e.items.map((x,j)=>`<tr>${j===0?`<td rowspan="${e.items.length}"><span class="nm"><i style="background:${avc(e.n)}">${ini(e.n)}</i><span>${elink(e.n,it.id)}<small>${esc(e.role)}</small></span></span></td>`:""}<td><span class="tag">${esc(x[0])}</span><br>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="r"><span class="cost ${/^\$/.test(x[3])?"":"nt"}">${esc(x[3])}</span></td><td>${esc(x[4])}</td></tr>`).join("")).join("")}</tbody></table></div>`;
+}
+function rowsTable(t,rows){
+  return `<div><div class="ddg-t">${esc(String(t.t).split(" · ")[0])}</div><div class="sub-w"><table class="sub-t"><thead><tr>${t.h.map((h,i)=>`<th class="${(t.n||[]).includes(i)?"r":""}">${h}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${(t.n||[]).includes(i)?"r":""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+}
+function tdDrill(it,f){
+  const L=tdLinks(it,f), parts=[];
+  if(L.E.length)parts.push(`<div><div class="ddg-t">${scope==="region"?plural(L.E.length,"store"):plural(L.E.length,"employee")} this touches</div>${entTable(L.E,it)}</div>`);
+  L.tabs.forEach(x=>parts.push(rowsTable(x.t,x.r)));
+  if(!parts.length)parts.push(`<p class="td-none">${scope==="region"?"This is a district change, so it covers every store rather than one.":"This is a store setting or a schedule habit, so it covers every shift rather than specific people."} The full list is under <b>All ${scope==="region"?"stores":"employees"}</b> below.</p>`);
+  return `<div class="td-dx">${parts.join("")}</div>`;
+}
+function todoRow(it,f){
+  const on=done.has(f.id), o=openTd.has(f.id), L=tdLinks(it,f);
+  const cnt=L.E.length?(scope==="region"?plural(L.E.length,"store"):plural(L.E.length,"person","people")):(L.tabs.length?plural(L.tabs.reduce((s,x)=>s+x.r.length,0),"row"):(scope==="region"?"All stores":"Whole store"));
+  const when=f.ph?(f.ph==="today"?`<span class="badge-td">Today</span>`:`<span class="td-wl">${WHEN[f.ph]}</span>`):`<span class="td-wl">This week</span>`;
+  return `<tr class="tdr${on?" done":""}${o?" open":""}" data-tdx="${f.id}" data-iss="${it.id}" aria-expanded="${o}">
+    <td><div class="td-a"><input type="checkbox" class="chk" data-fx="${f.id}" ${on?"checked":""} aria-label="Mark done: ${esc(f.t)}"><div><span class="td-t">${linkify(f.t,it)}</span><span class="td-d">${linkify(f.d||"",it)}</span></div></div></td>
+    <td class="td-w">${when}</td>
+    <td class="td-c"><span class="td-cn">${cnt}</span></td>
+    <td class="r td-sv"><b class="num${f.sv?"":" none"}">${f.sv?"−"+money(f.sv,1):"—"}</b></td>
+    <td class="r td-g">${esc(f.g||(f.sv?"a week":"No direct saving"))}</td>
+    <td class="td-go">${CARET}</td></tr>
+    <tr class="tdr-x"${o?"":" hidden"}><td colspan="6">${o?tdDrill(it,f):""}</td></tr>`;
+}
+function todoHTML(it,d,svd){
+  const open=openWhat.has(it.id), all=allTodo.has(it.id), fx=it.fx, E=ents(it);
+  const p=scope==="store"?P(it.id):null, more=fx.length-TODO_SHOWN;
+  const days=p?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].filter(w=>p.days.includes(w)):[];
+  const DT={Mon:"Sep 1",Tue:"Sep 2",Wed:"Sep 3",Thu:"Sep 4",Fri:"Sep 5",Sat:"Sep 6",Sun:"Sep 7"};
+  const showP=tdAll.has(it.id+":p"), showC=tdAll.has(it.id+":c"), fxr=scope==="store"?FX[it.id]:null;
+  return `<div class="td-sec${open?"":" closed"}" data-td="${it.id}">
+    <div class="td-h">
+      <button type="button" class="td-tg" data-tdtg="${it.id}" aria-expanded="${open}">${CARET}What to do<span class="pv num">${plural(fx.length,"action")} · ${plural(E.length,scope==="region"?"store":"person",scope==="region"?"stores":"people")} · ${d} of ${fx.length} done${svd>=.5?` · <b>${money(svd,1)} saved</b>`:""}</span></button>
+      <div class="td-days">${days.length?`<span class="meta">Affected days</span>${days.map(w=>`<span class="dchip num"><b>${w}</b>${DT[w]}</span>`).join("")}`:""}
+        <button type="button" class="td-cx" data-tdtg="${it.id}">${svg(open?'<path d="M6 15l6-6 6 6"/>':'<path d="M6 9l6 6 6-6"/>',14,2.6)}${open?"Collapse":"Expand"}</button></div>
+    </div>
+    <div class="td-b">
+      <div class="td-tw"><table class="td-tbl">
+        <thead><tr><th>Action</th><th>When</th><th>Affects</th><th class="r">Can save</th><th class="r">Impact</th><th><span class="sr">Details</span></th></tr></thead>
+        <tbody>${(all?fx:fx.slice(0,TODO_SHOWN)).map(f=>todoRow(it,f)).join("")}</tbody></table></div>
+      <div class="td-more">${more>0?`<button type="button" class="linkbtn" data-alltodo="${it.id}">${all?"Show fewer actions ↑":`Show ${more} more ${more===1?"action":"actions"} ↓`}</button>`:""}
+        <span class="fl">See everything:</span>
+        <button type="button" class="linkbtn" data-tdall="${it.id}:p" aria-expanded="${showP}">${showP?"Hide":"All"} ${scope==="region"?plural(E.length,"store"):plural(E.length,"employee")}</button>
+        ${fxr?`<button type="button" class="linkbtn" data-tdall="${it.id}:c" aria-expanded="${showC}">${showC?"Hide costing":"How it’s costed"}</button>`:""}</div>
+      ${showP?`<div class="td-all">${entTable(E,it)}${scope==="store"&&EMP_MORE[it.id]?`<p class="td-none" style="margin-top:8px">${esc(EMP_MORE[it.id])}</p>`:""}</div>`:""}
+      ${showC&&fxr?`<div class="td-all"><div class="ddg-t">How it’s costed · ${esc(fxr.how)}</div><div class="sub-w"><table class="sub-t"><thead><tr><th>Factor</th><th>Detail</th><th class="r">Amount</th><th></th></tr></thead><tbody>${
+        fxr.rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="r num">${esc(r[2])}</td><td class="r"><span class="fp ${FX_PILL[r[3]][1]}">${FX_PILL[r[3]][0]}</span></td></tr>`).join("")}</tbody></table></div></div>`:""}
+    </div>
+  </div>`;
+}
+
+/* ---------- employee popover: opened from any name link ---------- */
+let epOpen=null;
+function epHTML(iss,name){
+  const it=issues().find(x=>x.id===iss)||issues()[0], e=ents(it).find(x=>x.n===name);
+  if(!e)return"";
+  /* everything else this person shows up in, across the store's issues */
+  const other=scope==="store"?PROBS.filter(p=>p.id!==iss&&(EMP[p.id]||[]).some(r=>r[0]===name)).map(p=>UI[p.id].cat):[];
+  const acts=it.fx.filter(f=>(f.t+" "+(f.d||"")).includes(name));
+  const c=entCost(e);
+  return `<div class="ep-h"><i style="background:${avc(name)}">${ini(name)}</i><div><b>${esc(name)}</b><small>${esc(e.role)} · ${esc(it.cat)}</small></div>
+    ${c?`<div class="ep-c"><b class="num">${money(c,1)}</b><small>this issue</small></div>`:""}<button type="button" class="ep-x" aria-label="Close">×</button></div>
+    <div class="ep-s"><div class="ep-t">What we found</div>${e.items.map(x=>`<div class="ep-i"><span class="tag">${esc(x[0])}</span><span>${esc(x[1])}</span><small>${esc(x[2])} · Fix: ${esc(x[4])}</small><span class="cost ${/^\$/.test(x[3])?"":"nt"}">${esc(x[3])}</span></div>`).join("")}</div>
+    ${acts.length?`<div class="ep-s"><div class="ep-t">Actions for ${esc(name.split(" ")[0])}</div>${acts.map(f=>`<label class="ep-a ${done.has(f.id)?"done":""}"><input type="checkbox" class="chk" data-fx="${f.id}" ${done.has(f.id)?"checked":""}><span>${esc(f.t)}${f.sv?` <b class="pos num">−${money(f.sv,1)}</b>`:""}</span></label>`).join("")}</div>`:""}
+    ${other.length?`<div class="ep-s"><div class="ep-t">Also in</div><span class="td-wl">${other.map(esc).join(" · ")}</span></div>`:""}`;
+}
+function openEp(btn){
+  closeEp();
+  const iss=btn.dataset.iss, name=btn.dataset.emp, h=epHTML(iss,name);if(!h)return;
+  const el=document.createElement("div");el.className="ep";el.setAttribute("role","dialog");el.setAttribute("aria-label",name);
+  el.innerHTML=h;document.body.appendChild(el);
+  epOpen={el,iss,name,btn};placeEp();
+  el.querySelector(".ep-x").onclick=closeEp;
+}
+function placeEp(){
+  if(!epOpen)return;const r=epOpen.btn.getBoundingClientRect(),el=epOpen.el,w=el.offsetWidth,h=el.offsetHeight;
+  let x=Math.min(Math.max(8,r.left),innerWidth-w-8), y=r.bottom+6;
+  if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);
+  el.style.left=x+"px";el.style.top=y+"px";
+}
+function refreshEp(){if(!epOpen)return;const h=epHTML(epOpen.iss,epOpen.name);epOpen.el.innerHTML=h;epOpen.el.querySelector(".ep-x").onclick=closeEp}
+function closeEp(){if(epOpen){epOpen.el.remove();epOpen=null}}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".elink");
+  if(b){e.preventDefault();e.stopPropagation();if(epOpen&&epOpen.btn===b){closeEp();return}openEp(b);return}
+  if(epOpen&&!e.target.closest(".ep"))closeEp();
+},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeEp();closeWk()}});
+addEventListener("resize",()=>{closeEp()});
+document.addEventListener("scroll",e=>{if(epOpen&&!(e.target.closest&&e.target.closest(".ep")))closeEp()},true);
 function taskHTML(f){
   const on=done.has(f.id);
   const v=f.sv?`<span class="tk-v num">−${money(f.sv,1)}${f.ph?`<small>${WHEN[f.ph]}</small>`:""}</span>`:`<span class="tk-v nv">${esc(f.g||"No direct saving")}${f.ph?`<small>${WHEN[f.ph]}</small>`:""}</span>`;
@@ -941,6 +1197,7 @@ function storeTable(rows){
 function renderNeed(){
   const list=issues();
   if(!selected||!list.some(i=>i.id===selected))selected=list[0].id;
+  if(grpScope!==scope){grpScope=scope;closedGrp.clear();list.slice(1).forEach(i=>closedGrp.add(i.id));openWhat.add(list[0].id)}
   $("#tiles").innerHTML=list.map((it,i)=>tileHTML(it,list[i-1])).join("");
   const feed=$("#feed"), st=feed.scrollTop;
   feed.innerHTML=list.map(issueHTML).join("")+`<div class="feed-end">That’s every ${scope==="store"?"store":"regional"} issue for this week.</div>`;
@@ -951,21 +1208,26 @@ function markTiles(){document.querySelectorAll(".tl").forEach(t=>t.setAttribute(
 $("#tiles").addEventListener("click",e=>{
   const t=e.target.closest("[data-go]");if(!t)return;
   selected=t.dataset.go;markTiles();
+  if(closedGrp.has(selected)){closedGrp.delete(selected);const x=$("#g-"+selected);x.classList.remove("closed");x.querySelector(".g-tg").setAttribute("aria-expanded","true")}
   const g=$("#g-"+selected), feed=$("#feed");
   navLock=Date.now();
   feed.scrollTo({top:g.offsetTop-feed.offsetTop,behavior:"smooth"});
 });
 const feedEl=$("#feed");
+const reIss=id=>{const g=$("#g-"+id);if(!g)return;const it=issues().find(x=>x.id===id);const tmp=document.createElement("div");tmp.innerHTML=issueHTML(it);g.replaceWith(tmp.firstElementChild)};
 feedEl.addEventListener("click",e=>{
-  const b=e.target.closest("[data-grp]");if(!b)return;
-  const id=b.dataset.grp;closedGrp.has(id)?closedGrp.delete(id):closedGrp.add(id);
-  const g=$("#g-"+id);g.classList.toggle("closed",closedGrp.has(id));b.setAttribute("aria-expanded",!closedGrp.has(id));
+  let b;
+  if((b=e.target.closest("[data-tdtg]"))){const id=b.dataset.tdtg;openWhat.has(id)?openWhat.delete(id):openWhat.add(id);reIss(id);return}
+  if((b=e.target.closest("[data-alltodo]"))){const id=b.dataset.alltodo;allTodo.has(id)?allTodo.delete(id):allTodo.add(id);reIss(id);return}
+  if((b=e.target.closest("[data-tdall]"))){const k=b.dataset.tdall;tdAll.has(k)?tdAll.delete(k):tdAll.add(k);reIss(k.split(":")[0]);return}
+  if((b=e.target.closest("[data-allppl]"))){const id=b.dataset.allppl;openWhat.add(id);tdAll.add(id+":p");reIss(id);
+    requestAnimationFrame(()=>{const a=$("#g-"+id+" .td-all");if(a)a.scrollIntoView({block:"nearest",behavior:"smooth"})});return}
+  if((b=e.target.closest("[data-tdx]"))){if(e.target.closest("input,label,a,.elink"))return;const id=b.dataset.tdx;openTd.has(id)?openTd.delete(id):openTd.add(id);reIss(b.dataset.iss);return}
+  if((b=e.target.closest("[data-grp]"))){
+    const id=b.dataset.grp;closedGrp.has(id)?closedGrp.delete(id):closedGrp.add(id);
+    const g=$("#g-"+id),c=closedGrp.has(id);g.classList.toggle("closed",c);g.querySelector(".g-tg").setAttribute("aria-expanded",!c);
+  }
 });
-feedEl.addEventListener("toggle",e=>{
-  const d=e.target;if(!d.matches||!d.matches("details"))return;
-  const set=d.dataset.what?openWhat:openWho, id=d.dataset.what||d.dataset.who;
-  d.open?set.add(id):set.delete(id);
-},true);
 /* scroll spy: the tile follows the issue at the top of the feed */
 let navLock=0;
 function spy(){
@@ -1043,7 +1305,7 @@ document.addEventListener("change",e=>{
   toast(e.target.checked?(f.sv?`Done · ${money(f.sv,1)} a week saved`:"Marked as done"):"Marked as not done");
   rerender();
 });
-function rerender(){renderLc();renderNeed();markTiles()}
+function rerender(){renderLc();renderNeed();markTiles();refreshEp()}
 let tt;
 function toast(m,undo=true){
   if(EMBED){toHost({type:"si-v3-toast",msg:m,undo});return}
@@ -1053,9 +1315,63 @@ function toast(m,undo=true){
 function undoLast(){if(!lastToggle)return;lastToggle.was?done.add(lastToggle.id):done.delete(lastToggle.id);lastToggle=null;save();rerender();$("#toast").classList.remove("on")}
 $("#undo").onclick=undoLast;
 $("#refresh").onclick=()=>toast("Insights are up to date",false);
-$("#wkBtn").onclick=()=>toast("Sample data covers the week of Sep 1 – 7 only",false);
-["#cmpSel","#schSel"].forEach(s=>$(s).onchange=()=>{$("#apply").disabled=false});
-$("#apply").onclick=()=>{$("#apply").disabled=true;toast("Filters applied",false)};
+
+/* ---------- week picker: two months, a click picks that Mon – Sun week ---------- */
+const DATA_WK=new Date(2026,8,1), MAX_DAY=new Date(2026,8,7);
+let wkApplied=new Date(DATA_WK), wkPend=new Date(DATA_WK), wkSel=null, wkView=null, wkEl=null;
+const mon=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const mdy=d=>String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear();
+const sameD=(a,b)=>a&&b&&a.getTime()===b.getTime();
+const MNAME=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const wkLabel=d=>mdy(d)+"-"+mdy(addD(d,6));
+function monthHTML(y,m){
+  const first=new Date(y,m,1), lead=(first.getDay()+6)%7, n=new Date(y,m+1,0).getDate(), e=addD(wkSel,6);
+  let g="";for(let i=0;i<lead;i++)g+="<span></span>";
+  for(let d=1;d<=n;d++){const x=new Date(y,m,d), dis=x>MAX_DAY;
+    const cls=[x>=wkSel&&x<=e?"in":"",sameD(x,wkSel)?"s":"",sameD(x,e)?"e":"",x>=DATA_WK&&x<=MAX_DAY?"has":""].join(" ");
+    g+=`<button type="button" class="rgp-d ${cls}" data-d="${x.getTime()}" ${dis?"disabled":""}>${d}</button>`}
+  return g;
+}
+function drawWk(){
+  const a=wkView, b=new Date(a.getFullYear(),a.getMonth()+1,1), maxM=new Date(MAX_DAY.getFullYear(),MAX_DAY.getMonth(),1);
+  const DW='<div class="rgp-dw">'+["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>`<span>${x}</span>`).join("")+"</div>";
+  wkEl.innerHTML=`<div class="rgp-hd"><div><div class="rgp-mt"><button type="button" class="rgp-nav l" data-nav="-1" aria-label="Previous month">‹</button>${MNAME[a.getMonth()]} ${a.getFullYear()}</div>${DW}</div>
+    <div><div class="rgp-mt">${MNAME[b.getMonth()]} ${b.getFullYear()}<button type="button" class="rgp-nav r" data-nav="1" aria-label="Next month" ${b>=maxM?"disabled":""}>›</button></div>${DW}</div></div>
+    <div class="rgp-bd"><div class="rgp-g">${monthHTML(a.getFullYear(),a.getMonth())}</div><div class="rgp-g">${monthHTML(b.getFullYear(),b.getMonth())}</div></div>
+    <div class="rgp-sel num">Week of <b>${wkLabel(wkSel).replace("-"," – ")}</b>${sameD(wkSel,DATA_WK)?"":" · no schedule loaded for this week"}</div>
+    <div class="rgp-f"><button type="button" class="rgp-cl">Clear</button><button type="button" class="rgp-ap">Apply</button></div>`;
+}
+function openWk(){
+  closeEp();
+  wkSel=new Date(wkPend);
+  const lastM=new Date(MAX_DAY.getFullYear(),MAX_DAY.getMonth(),1), sm=new Date(wkSel.getFullYear(),wkSel.getMonth(),1);
+  wkView=sm>=lastM?new Date(lastM.getFullYear(),lastM.getMonth()-1,1):sm;
+  wkEl=document.createElement("div");wkEl.className="rgp";wkEl.setAttribute("role","dialog");wkEl.setAttribute("aria-label","Pick a week");
+  document.body.appendChild(wkEl);drawWk();
+  const r=$("#wkBtn").getBoundingClientRect();
+  wkEl.style.left=Math.max(8,Math.min(r.left,innerWidth-wkEl.offsetWidth-8))+"px";wkEl.style.top=(r.bottom+6)+"px";
+  $("#wkBtn").setAttribute("aria-expanded","true");
+  wkEl.addEventListener("click",e=>{
+    e.stopPropagation();   /* redraws detach the target, so the outside-click check must not see it */
+    const d=e.target.closest("[data-d]"), n=e.target.closest("[data-nav]");
+    if(d){wkSel=mon(new Date(+d.dataset.d));drawWk();return}
+    if(n){wkView=new Date(wkView.getFullYear(),wkView.getMonth()+(+n.dataset.nav),1);drawWk();return}
+    if(e.target.closest(".rgp-cl")){wkSel=new Date(DATA_WK);wkView=new Date(2026,7,1);drawWk();return}
+    if(e.target.closest(".rgp-ap")){wkPend=new Date(wkSel);$("#wkTxt").textContent=wkLabel(wkPend);
+      $("#apply").disabled=sameD(wkPend,wkApplied);closeWk()}
+  });
+}
+function closeWk(){if(wkEl){wkEl.remove();wkEl=null;$("#wkBtn").setAttribute("aria-expanded","false")}}
+$("#wkBtn").onclick=e=>{e.stopPropagation();wkEl?closeWk():openWk()};
+document.addEventListener("click",e=>{if(wkEl&&!e.target.closest(".rgp")&&!e.target.closest("#wkBtn"))closeWk()});
+addEventListener("resize",closeWk);
+$("#apply").onclick=()=>{
+  $("#apply").disabled=true;
+  if(sameD(wkPend,DATA_WK)){wkApplied=new Date(wkPend);toast("Showing the week of Sep 1 – 7",false);return}
+  toast("Sample data covers the week of Sep 1 – 7 only",false);
+  wkPend=new Date(wkApplied);$("#wkTxt").textContent=wkLabel(wkPend);
+};
 
 /* ---------- start ---------- */
 renderKpis();renderCounts();renderWell();renderNeed();show("need");
