@@ -217,8 +217,10 @@
         temp: () => { const h = ov.querySelector('#avmTemp .tv-head h1'); return h ? h.textContent : 'Add Temporary Availability'; } },
       acts: { reg: ['#avmCancel', '#avmSave'], temp: ['.tv-head [data-tv="cancel"]', '.tv-head [data-tv="review"]'] },
       onAct: a => {
-        if (a === 'reg') { startEdit(); if (merged() === 'full') ov.scrollTop = 0; return; }
-        if (TA()) TA().crewNew({ noScroll: true });
+        if (a === 'reg') { if (!merged() && S.tab === 'temp') S.tab = 'regular'; startEdit(); if (merged() === 'full') ov.scrollTop = 0; return; }
+        if (!TA()) return;
+        if (!merged()) { S.tab = 'temp'; render(); }      // tabs design (flag 'availTempReg'): open the Temporary tab's add screen
+        TA().crewNew({ noScroll: true });
       },
     });
   }
@@ -228,14 +230,19 @@
      panel ('panel') or full screen ('full'). Both flags off -> the Regular | Temporary tabs. */
   let MX = null;
   const merged = () => (MX && window.AVMERGE ? AVMERGE.mode() : null);
+  /* the Add/Update Availability menu (merged screen, and the Regular tab when flag 'availTempReg' is on) */
+  function ddItems() {
+    const fn = esc(first(emp().name)), r = pendReq(), u = upc();
+    return [{ act: 'reg', tone: 'reg', title: r ? `Edit ${fn}’s request` : u ? 'Edit upcoming availability' : 'Update regular availability', sub: `Change the hours ${fn} can work every week, from a date you pick.` },
+      { act: 'temp', tone: 'temp', title: 'Add temporary availability', sub: 'Different hours for specific dates. No approval needed.' }];
+  }
+  const ddOnReg = () => !!(MX && window.DFLAGS && DFLAGS.get('availTempReg') && TA());
   function renderMergedChrome() {
     const tE = !!(TA() && TA().crewEditing($('avmTemp'))), editing = S.mode === 'edit' || tE;
     const e = emp(), fn = esc(first(e.name)), r = pendReq(), u = upc();
     $('avmModes').className = 'avx-title'; $('avmModes').removeAttribute('role');
     $('avmModes').innerHTML = `<p>${fn}’s weekly hours, plus any dates with different hours.</p>`;
-    $('avmTopR').innerHTML = merged() === 'full' && editing ? '' : AVMERGE.ddHTML([
-      { act: 'reg', tone: 'reg', title: r ? `Edit ${fn}’s request` : u ? 'Edit upcoming availability' : 'Update regular availability', sub: `Change the hours ${fn} can work every week, from a date you pick.` },
-      { act: 'temp', tone: 'temp', title: 'Add temporary availability', sub: 'Different hours for specific dates. No approval needed.' }]);
+    $('avmTopR').innerHTML = merged() === 'full' && editing ? '' : AVMERGE.ddHTML(ddItems());
     $('avmRegHead').innerHTML = '';
     const n = TA() ? TA().mgrPending(S.empId) : 0;
     $('avmTempHead').innerHTML = AVMERGE.headHTML({ tone: 'temp', title: 'Temporary availability', sub: 'Different hours for specific dates. They take priority over regular hours on those dates.', count: n, countTitle: `${n} pending request${n > 1 ? 's' : ''}` });
@@ -273,7 +280,12 @@
     renderHead(); renderModes();
     const temp = S.tab === 'temp' && TA();
     $('avmRegMain').hidden = !!temp; $('avmTemp').hidden = !temp;
-    if (temp) { TA().renderCrew($('avmTemp'), { role: 'manager', empId: S.empId, me: { name: MANAGER }, top: $('avmTopR'), onChange: () => { renderModes(); icons(); } }); icons(); return; }
+    if (temp) {
+      // flag 'availTempReg': the Temporary tab shows the same Add/Update Availability menu as the Regular tab
+      const v3 = ddOnReg(), top = () => { if (!ddOnReg() || S.tab !== 'temp') return; $('avmTopR').innerHTML = TA().crewEditing($('avmTemp')) ? '' : AVMERGE.ddHTML(ddItems()); icons(); };
+      TA().renderCrew($('avmTemp'), { role: 'manager', empId: S.empId, me: { name: MANAGER }, top: v3 ? null : $('avmTopR'), onRender: v3 ? top : null, onChange: () => { renderModes(); icons(); } });
+      top(); icons(); return;
+    }
     const k2 = secondKey(); if (S.sel !== 'current' && S.sel !== k2) S.sel = 'current';
     renderTopR(); renderBar(); renderNote(); renderGrid(); renderTools(); renderFoot(); icons();
   }
@@ -301,7 +313,7 @@
   /* version tiles (top right) + Update */
   function renderTopR() {
     $('avmTopR').innerHTML = `${vstripHTML()}
-      ${S.mode === 'view' ? '<button type="button" class="vbtn primary" id="avmStartEdit"><i data-lucide="pencil"></i>Update Regular Availability</button>' : ''}`;
+      ${S.mode !== 'view' ? '' : ddOnReg() ? AVMERGE.ddHTML(ddItems()) : '<button type="button" class="vbtn primary" id="avmStartEdit"><i data-lucide="pencil"></i>Update Regular Availability</button>'}`;
   }
   function vstripHTML() {
     const c = cur(), u = upc(), r = pendReq(), k2 = secondKey();

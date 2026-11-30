@@ -186,8 +186,10 @@
         temp: () => { const h = v.querySelector('#taMain .tv-head h1'); return h ? h.textContent : 'Request Temporary Availability'; } },
       acts: { reg: ['#eaCancelEdit', '#eaSubmit'], temp: ['.tv-head [data-tv="cancel"]', '.tv-head [data-tv="review"]'] },
       onAct: a => {
-        if (a === 'reg') { startEdit(); if (merged() === 'full') v.scrollTop = 0; return; }
-        if (TA()) TA().crewNew({ noScroll: merged() === 'panel' });
+        if (a === 'reg') { if (!merged() && S.tab === 'temp') S.tab = 'regular'; startEdit(); if (merged() === 'full') v.scrollTop = 0; return; }
+        if (!TA()) return;
+        if (!merged()) { S.tab = 'temp'; render(); }      // tabs design (flag 'availTempReg'): open the Temporary tab's request screen
+        TA().crewNew({ noScroll: merged() === 'panel' });
       },
     });
   }
@@ -197,13 +199,18 @@
      panel ('panel') or full screen ('full'). Both flags off -> the Regular | Temporary tabs. */
   let MX = null;
   const merged = () => (MX && window.AVMERGE ? AVMERGE.mode() : null);
+  /* the Add/Update Availability menu (merged screen, and the Regular tab when flag 'availTempReg' is on) */
+  function ddItems() {
+    const o = openReq();
+    return [{ act: 'reg', tone: 'reg', title: o ? 'Update regular availability request' : 'Update regular availability', sub: 'Change the hours you can work every week, from a date you pick.' },
+      { act: 'temp', tone: 'temp', title: 'Request temporary availability', sub: 'Different hours for specific dates, like exams or a trip.' }];
+  }
+  const ddOnReg = () => !!(MX && window.DFLAGS && DFLAGS.get('availTempReg') && TA());
   function renderMergedChrome() {
     const tE = !!(TA() && TA().crewEditing($('taMain'))), editing = S.mode === 'edit' || tE, o = openReq();
     $('eaModes').className = 'avx-title'; $('eaModes').removeAttribute('role');
     $('eaModes').innerHTML = '<h1>My Availability</h1><p>Your weekly hours, plus any dates where you can work different hours.</p>';
-    $('eaTopR').innerHTML = merged() === 'full' && editing ? '' : AVMERGE.ddHTML([
-      { act: 'reg', tone: 'reg', title: o ? 'Update regular availability request' : 'Update regular availability', sub: 'Change the hours you can work every week, from a date you pick.' },
-      { act: 'temp', tone: 'temp', title: 'Request temporary availability', sub: 'Different hours for specific dates, like exams or a trip.' }]);
+    $('eaTopR').innerHTML = merged() === 'full' && editing ? '' : AVMERGE.ddHTML(ddItems());
     $('eaRegHead').innerHTML = '';
     const n = TA() ? TA().crewPending(myId()) : 0;
     $('eaTempHead').innerHTML = AVMERGE.headHTML({ tone: 'temp', title: 'Temporary availability', sub: 'Different hours for specific dates. They replace your regular hours on those dates only.', count: n, countTitle: `${n} waiting for your manager` });
@@ -240,7 +247,12 @@
     renderModes();
     const temp = S.tab === 'temp' && TA();
     $('eaRegMain').hidden = !!temp; $('taMain').hidden = !temp;
-    if (temp) { TA().renderCrew($('taMain'), { top: $('eaTopR'), empId: myId(), me: me(), onChange: () => { renderModes(); icons(); if (typeof window.onCrewAvailChange === 'function') window.onCrewAvailChange(); } }); icons(); return; }
+    if (temp) {
+      // flag 'availTempReg': the Temporary tab shows the same Add/Update Availability menu as the Regular tab
+      const v3 = ddOnReg(), top = () => { if (!ddOnReg() || S.tab !== 'temp') return; $('eaTopR').innerHTML = TA().crewEditing($('taMain')) ? '' : AVMERGE.ddHTML(ddItems()); icons(); };
+      TA().renderCrew($('taMain'), { top: v3 ? null : $('eaTopR'), empId: myId(), me: me(), onRender: v3 ? top : null, onChange: () => { renderModes(); icons(); if (typeof window.onCrewAvailChange === 'function') window.onCrewAvailChange(); } });
+      top(); icons(); return;
+    }
     renderVstrip(); renderBar(); renderNote(); renderGrid(); renderTools(); renderFoot(); icons();
   }
   /* Regular | Temporary (temporary availability: temp-availability.js) */
@@ -269,7 +281,7 @@
   }
   function renderVstrip() {
     $('eaTopR').innerHTML = `${vstripHTML()}
-      ${S.mode === 'view' ? `<button type="button" class="vbtn primary" data-start="1"><i data-lucide="pencil"></i>Update Regular Availability</button>` : ''}`;
+      ${S.mode !== 'view' ? '' : ddOnReg() ? AVMERGE.ddHTML(ddItems()) : `<button type="button" class="vbtn primary" data-start="1"><i data-lucide="pencil"></i>Update Regular Availability</button>`}`;
   }
   function vstripHTML() {
     const k2 = secondKey(); if (S.sel !== 'current' && S.sel !== k2) S.sel = 'current';
