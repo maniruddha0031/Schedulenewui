@@ -330,7 +330,7 @@
     if (S.mode === 'edit') {
       const nextMon = addDays(T, ((8 - weekday(T)) % 7) || 7), k = analyse(S.eff), can = hasChanges() && k !== 'past';
       const q = (iso, lbl) => `<button type="button" data-q="${iso}" class="${S.eff === iso ? 'on' : ''}">${lbl}</button>`;
-      const title = S.baseKey === 'up' ? 'Edit upcoming availability' : S.baseKey === 'req' ? `Edit ${esc(first(e.name))}’s request` : 'Update availability';
+      const title = `Regular availability<span class="ti-tag" style="--c:var(--a-primary)">${S.baseKey === 'up' ? 'Editing upcoming' : S.baseKey === 'req' ? `Editing ${esc(first(e.name))}’s request` : 'Updating'}</span>`;
       const from = S.baseKey === 'up' ? `the upcoming availability from ${fmt(u.eff)}` : S.baseKey === 'req' ? `${esc(first(e.name))}’s pending request` : S.baseKey === '__blank' ? 'a blank week' : 'the current availability';
       $('avmBar').innerHTML = `
         <div class="ti"><span class="ic" style="--c:var(--a-primary)"><i data-lucide="pencil"></i></span><div><b>${title}</b><small>Starting from ${from}</small></div></div>
@@ -349,16 +349,16 @@
     let h;
     if (S.sel === 'up' && u) {
       const n = daysBetween(T, u.eff);
-      h = `<div class="ti"><span class="ic" style="--c:${KIND.up}"><i data-lucide="calendar-clock"></i></span><div><b>Upcoming availability</b><small>Effective ${fmt(u.eff)} · starts in ${n} day${n === 1 ? '' : 's'} · saved by ${esc(u.updatedBy)}</small></div></div>
+      h = `<div class="ti"><span class="ic" style="--c:${KIND.up}"><i data-lucide="calendar-clock"></i></span><div><b>Regular availability<span class="ti-tag" style="--c:${KIND.up}">Upcoming</span></b><small>Starts ${fmt(u.eff)} · in ${n} day${n === 1 ? '' : 's'} · saved by ${esc(u.updatedBy)}</small></div></div>
         <div class="r"><button type="button" class="ea-btn gd" id="avmDelUp"><i data-lucide="trash-2"></i>Delete upcoming</button>
           <button type="button" class="ea-btn" id="avmChgDate"><i data-lucide="calendar"></i>Change effective date</button>${back}${tot(u.grid, c && c.grid)}</div>`;
     } else if (S.sel === 'req' && r) {
       const sub = (r.submittedAt || '').split('T')[0];
-      h = `<div class="ti"><span class="ic" style="--c:${KIND.req}"><i data-lucide="send"></i></span><div><b>Requested by ${esc(first(e.name))}</b><small>Pending approval · from ${fmt(r.eff)}${sub ? ` · submitted ${fmt(sub)}` : ''}</small></div></div>
+      h = `<div class="ti"><span class="ic" style="--c:${KIND.req}"><i data-lucide="send"></i></span><div><b>Regular availability<span class="ti-tag" style="--c:${KIND.req}">Requested</span></b><small>By ${esc(first(e.name))} · pending approval · from ${fmt(r.eff)}${sub ? ` · submitted ${fmt(sub)}` : ''}</small></div></div>
         <div class="r"><button type="button" class="ea-btn gd" id="avmDecline"><i data-lucide="x"></i>Decline</button>
           <button type="button" class="ea-btn ok" id="avmApprove"><i data-lucide="check"></i>Approve</button>${back}${tot(r.grid, c && c.grid)}</div>`;
     } else if (c) {
-      h = `<div class="ti"><span class="ic" style="--c:${KIND.current}"><i data-lucide="calendar-check"></i></span><div><b>Current availability</b><small>In effect since ${fmt(c.eff)} · set by ${esc(c.updatedBy)}</small></div></div>
+      h = `<div class="ti"><span class="ic" style="--c:${KIND.current}"><i data-lucide="calendar-check"></i></span><div><b>Regular availability<span class="ti-tag" style="--c:${KIND.current}">Current</span></b><small>In effect since ${fmt(c.eff)} · set by ${esc(c.updatedBy)}</small></div></div>
         <div class="r">${tot(c.grid)}</div>`;
     } else {
       h = `<div class="ti"><span class="ic" style="--c:var(--a-faint)"><i data-lucide="calendar-x"></i></span><div><b>No availability set</b><small>${esc(e.name)} doesn’t have any availability saved yet</small></div></div><div class="r"></div>`;

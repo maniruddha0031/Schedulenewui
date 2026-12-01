@@ -302,7 +302,7 @@
       const from = S.baseKey === 'req' ? `your ${o ? o.status : ''} request` : S.baseKey === 'mgr' ? 'your manager’s change' : 'your current availability';
       $('eaBar').innerHTML = `
         <div class="ti"><span class="ic" style="--c:var(--ea-brand)"><i data-lucide="pencil"></i></span>
-          <div><b>${editingOpen() ? 'Update my request' : 'Request a change'}</b><small>Starting from ${from}</small></div></div>
+          <div><b>Regular availability<span class="ti-tag" style="--c:var(--ea-brand)">${editingOpen() ? 'Updating request' : 'New request'}</span></b><small>Starting from ${from}</small></div></div>
         <div class="r">
           <div class="ea-eff"><label for="eaEff">Effective from <em>*</em></label>
             <input type="date" id="eaEff" min="${minEff()}" value="${S.eff}" aria-required="true" class="${(S.tried && !S.eff) || bad ? 'err' : ''}">
@@ -314,10 +314,11 @@
     }
     const K = KIND[S.sel];
     const sub = S.sel === 'current' ? `In effect since ${fmt(S.current.eff)}`
-      : S.sel === 'mgr' ? `Set by ${esc(S.mgrUp.by)} · from ${fmt(S.mgrUp.eff)}`
+      : S.sel === 'mgr' ? `Set by ${esc(S.mgrUp.by)} · starts ${fmt(S.mgrUp.eff)}`
       : `${STATUS[S.req.status]} · from ${fmt(S.req.eff)}`;
     const g = gridOf(S.sel), dh = S.sel !== 'current' ? gridHrs(g) - gridHrs(S.current.grid) : 0;
-    $('eaBar').innerHTML = `<div class="ti"><span class="ic" style="--c:${K.c}"><i data-lucide="${K.icon}"></i></span><div><b>${K.label}</b><small>${sub}</small></div></div>
+    const tag = S.sel === 'current' ? 'Current' : S.sel === 'mgr' ? 'Upcoming' : S.req.status === 'approved' ? 'Upcoming' : S.req.status === 'pending' ? 'Requested' : STATUS[S.req.status];
+    $('eaBar').innerHTML = `<div class="ti"><span class="ic" style="--c:${K.c}"><i data-lucide="${K.icon}"></i></span><div><b>Regular availability<span class="ti-tag" style="--c:${K.c}">${tag}</span></b><small>${sub}</small></div></div>
       <div class="r">${S.sel === 'req' ? `<button type="button" class="ea-btn" id="eaShowAct"><i data-lucide="history"></i>Activity</button>${o ? '<button type="button" class="ea-btn gd" id="eaCancelReq"><i data-lucide="x-circle"></i>Cancel request</button>' : ''}` : ''}
         ${S.sel !== 'current' ? '<button type="button" class="ea-btn" data-sel="current"><i data-lucide="arrow-left"></i>Back to current</button>' : ''}
         <div class="v2-htot"><small>Weekly available hours</small><b>${gridHrs(g)} hrs${dh ? ` <span class="delta ${dh > 0 ? 'up' : 'dn'}">${dh > 0 ? '+' : ''}${dh} vs current</span>` : ''}</b></div></div>`;
