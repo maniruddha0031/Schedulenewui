@@ -207,11 +207,32 @@
     return recs().filter(r => same(r.empId, empId) && r.id !== exceptId && pred(r) && recDates(r).some(iso => iso >= start && iso <= end));
   }
 
+  /* Availability is set per day of the week: the days of a record, Mon → Sun, each with its hours
+     (the first date of that weekday in the range) and that date as a reference for regular hours. */
+  const WK = [1, 2, 3, 4, 5, 6, 0];
+  // order: Mon → Sun for a week or longer; under a week, the order of the range (Thu, Fri, Sat, Sun, Mon)
+  const wdOrder = ds => ds.length >= 7 ? WK : [...new Set(ds.map(weekday))];
+  function recWeek(r) {
+    const ds = recDates(r);
+    return wdOrder(ds).map(w => { const iso = ds.find(k => weekday(k) === w); return iso ? { w, iso, row: r.days[iso] } : null; }).filter(Boolean);
+  }
+  /* "Every day" · "Mon–Fri" · "Mon, Wed, Fri" */
+  function dayList(ws) {
+    if (ws.length === 7) return 'Every day';
+    // a run of 3+ days in a row, also across the weekend (Thu–Mon)
+    for (let i = 0; i < 7 && ws.length > 2; i++) {
+      const run = Array.from({ length: ws.length }, (_, j) => WK[(i + j) % 7]);
+      if (run.every(w => ws.includes(w))) return `${DAYS[run[0]]}–${DAYS[run[run.length - 1]]}`;
+    }
+    return WK.filter(w => ws.includes(w)).map(w => DAYS[w]).join(', ');
+  }
+  const weekHrs = r => recWeek(r).reduce((a, x) => a + rowHrs(x.row), 0);
+  const recDaysTxt = r => `${dayList(recWeek(r).map(x => x.w))} · ${weekHrs(r)} hrs a week`;
   function slotSummary(r) {
-    const rows = recDates(r).map(iso => r.days[iso]);
+    const rows = recWeek(r).map(x => x.row);
     const off = rows.filter(x => !rowHrs(x)).length;
     const on = [...new Set(rows.filter(x => rowHrs(x)).map(rangeShort))];
-    if (!on.length) return 'Unavailable on all dates';
+    if (!on.length) return 'Unavailable on all days';
     const offTxt = off ? ` · ${off} unavailable` : '';
     return on.length === 1 ? `${on[0]} on available days${offTxt}` : `Hours vary by day${offTxt}`;
   }
@@ -505,11 +526,11 @@
       <div class="ta-row head"><div></div><div class="ta-hours">${Array.from({ length: 24 }, (_, i) => `<span>${hourLbl(i)}</span>`).join('')}</div><div class="ta-sumh">${o.sumHead || 'Hours'}</div></div>`;
     list.forEach(x => {
       const dw = weekday(x.iso);
-      h += `<div class="ta-row ${x.locked ? 'locked' : ''} ${x.active ? 'act' : ''} ${x.iso === T ? 'today' : ''}" data-iso="${x.iso}">
+      h += `<div class="ta-row ${x.locked ? 'locked' : ''} ${x.active ? 'act' : ''} ${x.iso === T && !o.noDate ? 'today' : ''}" data-iso="${x.iso}">
         <button type="button" class="ta-date" ${x.locked || o.ro ? 'tabindex="-1" disabled' : `data-taact="focusrow" data-iso="${x.iso}" title="Type exact times for ${fmtW(x.iso)}"`}>
-          <b>${DAYS[dw]}</b><span>${fmtS(x.iso)}</span>${x.iso === T ? '<em>Today</em>' : ''}</button>
+          <b>${DAYS[dw]}</b>${o.noDate ? '' : `<span>${fmtS(x.iso)}</span>${x.iso === T ? '<em>Today</em>' : ''}`}</button>
         <div class="ta-track">
-          <div class="ta-cells">${(x.locked ? emptyRow() : x.row).map((on, hr) => `<i class="ta-c ${on ? 'on' : ''} ${x.ref && !x.locked && !o.noChg && x.ref[hr] !== on ? 'chg' : ''}" data-h="${hr}" title="${DAYS_FULL[dw]} ${fmtS(x.iso)} · ${tL(hr)} – ${tL(hr + 1)}"></i>`).join('')}</div>
+          <div class="ta-cells">${(x.locked ? emptyRow() : x.row).map((on, hr) => `<i class="ta-c ${on ? 'on' : ''} ${x.ref && !x.locked && !o.noChg && x.ref[hr] !== on ? 'chg' : ''}" data-h="${hr}" title="${DAYS_FULL[dw]}${o.noDate ? '' : ' ' + fmtS(x.iso)} · ${tL(hr)} – ${tL(hr + 1)}"></i>`).join('')}</div>
           ${x.ref ? `<div class="ta-ref" title="Regular availability: ${esc(rangeText(x.ref))}">${x.ref.map(on => `<i class="${on ? 'on' : ''}"></i>`).join('')}</div>` : ''}
         </div>
         <div class="ta-sum">${x.locked ? '<span class="lk"><i data-lucide="lock"></i>Outside selected dates</span>'
@@ -892,7 +913,7 @@
   function quickApprove(r, done) {
     const eff = overlapping(r.empId, r.start, r.end, isEff, r.id);
     dialog({ tone: 'info', icon: 'check-circle-2', title: `Approve ${first(empInfo(r.empId).name)}’s request?`,
-      body: `<p>Temporary availability for <b>${fmtRange(r.start, r.end)}</b> (${plural(recDates(r).length, 'day')}, ${recHrs(r)} hrs) becomes effective and <b>takes priority over regular availability</b> on those dates.</p>${eff.length ? `<p class="w">Replaces existing temporary availability on overlapping dates (${eff.map(x => fmtRange(x.start, x.end)).join(', ')}).</p>` : ''}`,
+      body: `<p>Temporary availability for <b>${fmtRange(r.start, r.end)}</b> (${recDaysTxt(r)}) becomes effective and <b>takes priority over regular availability</b> on those dates.</p>${eff.length ? `<p class="w">Replaces existing temporary availability on overlapping dates (${eff.map(x => fmtRange(x.start, x.end)).join(', ')}).</p>` : ''}`,
       ok: 'Approve', okCls: 'ok solid', onOk: () => { decide(r.id, true); toast(`${first(empInfo(r.empId).name)}’s temporary availability approved`); done && done(); } });
   }
   function quickDecline(r, done) {
@@ -920,8 +941,8 @@
   function closeReview() { const w = document.getElementById('taRv'); if (w) w.classList.remove('open'); if (RV && RV.decided && RV.done) RV.done(); RV = null; }
   function renderReview() {
     const r = byId(RV.id), e = empInfo(r.empId), st = statusOf(r), T = TODAY();
-    const ds = recDates(r), n = ds.length, hrs = recHrs(r), reg = ds.reduce((a, iso) => a + rowHrs(regularRow(r.empId, iso)), 0), diff = hrs - reg;
-    const off = ds.filter(iso => !rowHrs(r.days[iso])).length;
+    const wk = recWeek(r), n = wk.length, hrs = weekHrs(r), reg = wk.reduce((a, x) => a + rowHrs(regularRow(r.empId, x.iso)), 0), diff = hrs - reg;
+    const off = wk.filter(x => !rowHrs(x.row)).length;
     const cf = shiftConflicts(r.empId, r.days);
     const eff = overlapping(r.empId, r.start, r.end, isEff, r.id);
     const notes = [];
@@ -944,16 +965,16 @@
         <button type="button" class="ta-icon" data-rv="close" aria-label="Close" title="Close"><i data-lucide="x"></i></button></div>
       <div class="ta-rv-stats">
         <div class="s main"><div class="k"><i data-lucide="calendar-range"></i>Dates</div><div class="v">${fmtRange(r.start, r.end)}</div><div class="m">${DAYS_FULL[weekday(r.start)]} → ${DAYS_FULL[weekday(r.end)]} · ${sd > 0 ? 'starts in ' + plural(sd, 'day') : sd === 0 ? 'starts today' : 'started ' + plural(-sd, 'day') + ' ago'}</div></div>
-        <div class="s"><div class="k"><i data-lucide="calendar-days"></i>Requested days</div><div class="v">${plural(n, 'day')}</div><div class="m">${n - off} available · ${off} unavailable</div></div>
-        <div class="s"><div class="k"><i data-lucide="clock"></i>Hours for these dates</div><div class="v">${reg} → ${hrs} hrs <span class="ta-delta ${diff > 0 ? 'up' : diff < 0 ? 'dn' : 'eq'}">${diff === 0 ? 'No change' : (diff > 0 ? '+' : '') + diff + ' hrs'}</span></div><div class="m">regular → requested</div></div>
+        <div class="s"><div class="k"><i data-lucide="calendar-days"></i>Days</div><div class="v">${dayList(wk.map(x => x.w))}</div><div class="m">${n - off} available · ${off} unavailable</div></div>
+        <div class="s"><div class="k"><i data-lucide="clock"></i>Hours a week</div><div class="v">${reg} → ${hrs} hrs <span class="ta-delta ${diff > 0 ? 'up' : diff < 0 ? 'dn' : 'eq'}">${diff === 0 ? 'No change' : (diff > 0 ? '+' : '') + diff + ' hrs'}</span></div><div class="m">regular → requested</div></div>
         <div class="s"><div class="k"><i data-lucide="send"></i>Submitted</div><div class="v">${fmtDT(r.createdAt)}</div><div class="m">by ${esc(r.createdBy)}</div></div>
       </div>
       <div class="ta-rv-scroll">
         ${notes.length ? `<div class="ta-notes">${notes.join('')}</div>` : ''}
-        <div class="ta-rv-lbl"><b>Requested time slots</b><span>Green = requested hours · grey bar = regular availability on that date</span></div>
-        ${rowsHTML(ds.map(iso => ({ iso, row: r.days[iso], ref: regularRow(r.empId, iso) })), { ro: true, sumHead: 'Requested hours' })}
+        <div class="ta-rv-lbl"><b>Requested time slots</b><span>Green = requested hours · grey bar = regular availability on that day · the same hours apply every week of the range</span></div>
+        ${rowsHTML(wk.map(x => ({ iso: x.iso, row: x.row, ref: regularRow(r.empId, x.iso) })), { ro: true, noDate: true, sumHead: 'Requested hours' })}
       </div>
-      ${legendHTML({ chg: true, tot: `Requested <b>${hrs} hrs</b> <small>regular ${reg} hrs</small>` })}
+      ${legendHTML({ chg: true, tot: `Requested <b>${hrs} hrs a week</b> <small>regular ${reg} hrs</small>` })}
       <div class="ta-rv-ft">${foot}</div>`;
     icons();
   }
@@ -979,7 +1000,7 @@
       return `<div class="sd-row crq-row ta-drow ${p ? '' : 'done'}" data-atype="temporary"><img src="${esc(e.avatar)}" class="sd-avatar" alt="">
         <div class="sd-row-main"><div class="sd-row-pre"><span class="ta-type tmp"><i data-lucide="calendar-range"></i>Temporary availability</span></div>
           <div class="sd-row-name">${esc(e.name)}</div>
-          <div class="sd-row-sub" title="${esc(fmtRange(r.start, r.end) + ' · ' + slotSummary(r))}">${fmtRange(r.start, r.end)} • ${plural(recDates(r).length, 'day')} • ${recHrs(r)} hrs</div>
+          <div class="sd-row-sub" title="${esc(fmtRange(r.start, r.end) + ' · ' + slotSummary(r))}">${fmtRange(r.start, r.end)} • ${recDaysTxt(r).replace(' · ', ' • ')}</div>
           <div class="sd-row-sub ta-dsub" title="${esc(slotSummary(r))}">${esc(slotSummary(r))} • ${p ? 'submitted' : r.status} ${fmtS((p ? r.createdAt : r.decidedAt).slice(0, 10))}</div></div>
         <div class="sd-row-actions">${pill(r)}
           <button type="button" class="sd-icon-btn sd-icon-btn--blue" title="Review request" data-crq="ta|view|0|${r.id}"><i data-lucide="layout-grid"></i></button>
@@ -1305,11 +1326,11 @@
     const d = r.start === r.end ? a.getUTCDate() : `${a.getUTCDate()}–${b.getUTCDate()}`;
     return `<article class="tv-mini ${sel ? 'is-sel' : ''} ${tvTone(phase(r))} ${r.source === 'manager' ? 'mgr' : ''}" data-tv="pick" data-id="${r.id}" tabindex="0" aria-pressed="${sel}">
       <div class="cal"><div class="m">${m}</div><div class="d">${d}</div></div>
-      <div class="tx"><b title="${esc(r.reason || 'Temporary availability')}">${esc(r.reason || 'Temporary availability')}</b><span>${plural(recDates(r).length, 'day')} · ${recHrs(r)} hrs</span>${tvChip(r)}</div>
+      <div class="tx"><b title="${esc(r.reason || 'Temporary availability')}">${esc(r.reason || 'Temporary availability')}</b><span>${recDaysTxt(r)}</span>${tvChip(r)}</div>
     </article>`;
   }
   function tvDetail(r) {
-    const ph = phase(r), mgr = r.source === 'manager', ds = recDates(r), reg = ds.reduce((x, k) => x + rowHrs(regularRow(r.empId, k)), 0);
+    const ph = phase(r), mgr = r.source === 'manager', wk = recWeek(r), reg = wk.reduce((a, x) => a + rowHrs(regularRow(r.empId, x.iso)), 0);
     const who = isMgr() ? (mgr ? 'Assigned by ' + esc(r.createdBy) : `Requested by ${esc(EN())}${ph === 'pending' ? ' · sent ' + fD(r.createdAt.slice(0, 10)) : ''}`)
       : mgr ? 'Set by your manager' : ph === 'pending' ? 'Sent ' + fD(r.createdAt.slice(0, 10)) : 'Requested by you';
     const act = isMgr() ? (ph === 'pending' ? `<button type="button" class="vbtn sm" data-tv="rvw" data-id="${r.id}"><i data-lucide="eye"></i>Review</button><button type="button" class="vbtn sm ok" data-tv="approve" data-id="${r.id}"><i data-lucide="check"></i>Approve</button><button type="button" class="vbtn sm ghost danger" data-tv="decline" data-id="${r.id}"><i data-lucide="x"></i>Decline</button>`
@@ -1320,12 +1341,12 @@
     const tone = ph === 'pending' ? 'pending' : (ph === 'past' || ph === 'declined') ? 'past' : '';
     return `<section class="v2-card tv-detail">
       <div class="tv-dh"><div class="min-w-0"><h2>${esc(r.reason || 'Temporary availability')} ${tvChip(r)}</h2>
-          <p>${fD(r.start)} – ${fD(r.end)} · ${plural(ds.length, 'day')} · ${recHrs(r)} hrs · ${who}</p>
+          <p>${fD(r.start)} – ${fD(r.end)} · ${recDaysTxt(r)} · ${who}</p>
           ${ph === 'declined' && r.note ? `<p class="mnote"><b>${isMgr() ? 'Your note' : 'Manager’s note'}:</b> “${esc(r.note)}”</p>` : ''}</div>
         <span class="grow"></span><div class="tv-dact">${act}</div></div>
-      <div class="tv-dbody">${AVED.viewHTML({ keys: ds.map(k => dateKey(k)), get: k => r.days[k], ref: k => regularRow(r.empId, k), refShort: 'regular', dayHead: 'Day', sumHead: 'Hours', dateRows: true, flat: true, tone })}</div>
+      <div class="tv-dbody">${AVED.viewHTML({ keys: wk.map(x => dayKey(x.iso)), get: k => r.days[k], ref: k => regularRow(r.empId, k), refShort: 'regular', dayHead: 'Day', sumHead: 'Hours', dateRows: true, flat: true, tone })}</div>
       <div class="tv-dfoot"><div class="vlegend"><span><i class="vsw" style="background:${tone === 'pending' ? 'var(--a-pending)' : tone === 'past' ? 'var(--a-faint)' : 'var(--a-avail)'}"></i>${ph === 'pending' ? 'Requested hours — waiting for approval' : ph === 'declined' ? 'Requested hours — declined' : isMgr() ? 'Hours on these days' : 'Your hours on these days'}</span><span><i class="vsw" style="border:1px dashed var(--a-muted);background:transparent"></i>${isMgr() ? 'Regular hours' : 'Your regular hours'}</span></div>
-        <span class="grow"></span><div class="ae-total"><span>Total</span><b>${recHrs(r)} hrs</b><em>regular ${reg} hrs</em></div></div>
+        <span class="grow"></span><div class="ae-total"><span>A week</span><b>${weekHrs(r)} hrs</b><em>regular ${reg} hrs</em></div></div>
     </section>`;
   }
   function tvHero(r) {
@@ -1362,7 +1383,7 @@
       <div class="tv-prow">
         <div class="tv-range" style="margin:0;gap:10px">${tile(r.start, 'Start', cls)}<span class="tv-arrow"><i data-lucide="arrow-right"></i></span>${tile(r.end, 'End', cls)}</div>
         <div class="tv-pinfo"><b>${esc(r.reason || 'Temporary availability')}</b>
-          <div class="s">${plural(n, 'day')} · ${recHrs(r)} hrs · ${who}</div>
+          <div class="s">${recDaysTxt(r)} · ${who}</div>
           ${ph === 'declined' && r.note ? `<div class="mnote"><b>${isMgr() ? 'Your note' : 'Manager’s note'}:</b> “${esc(r.note)}”</div>` : ''}</div>
         <div class="tv-pchips">${chip}${mgr ? '<span class="vchip manager"><i data-lucide="user-cog"></i>Assigned</span>' : ''}</div>
         <div class="tv-pact">
@@ -1377,23 +1398,25 @@
   }
   function tvHours(r) {
     const ph = phase(r), col = ph === 'pending' ? 'var(--a-pending)' : (ph === 'past' || ph === 'declined') ? 'var(--a-faint)' : 'var(--a-temp)';
-    const ds = recDates(r), T = TODAY(), reg = ds.reduce((x, k) => x + rowHrs(regularRow(r.empId, k)), 0);
+    const ds = recWeek(r).map(x => x.iso), T = TODAY(), reg = ds.reduce((x, k) => x + rowHrs(regularRow(r.empId, k)), 0);
     return `<section class="v2-card"><div class="tv-sech"><h2><i data-lucide="clock-3"></i>Hourly availability <small>${esc(r.reason || fmtRange(r.start, r.end))}</small></h2><span class="grow"></span>
-        <span class="sub2">${fD(r.start)} – ${fD(r.end)} · ${plural(ds.length, 'day')} · <b style="color:var(--a-text)">${recHrs(r)} hrs</b> (regular ${reg} hrs)</span></div>
-      ${window.AVED ? `<div class="tv-strip">${AVED.viewHTML({ keys: ds.map(k => dateKey(k)), get: k => r.days[k], ref: k => regularRow(r.empId, k), refShort: 'regular', sumHead: 'Hours', tone: ph === 'pending' ? 'pending' : (ph === 'past' || ph === 'declined') ? 'past' : '' })}
+        <span class="sub2">${fD(r.start)} – ${fD(r.end)} · ${dayList(recWeek(r).map(x => x.w))} · <b style="color:var(--a-text)">${weekHrs(r)} hrs a week</b> (regular ${reg} hrs)</span></div>
+      ${window.AVED ? `<div class="tv-strip">${AVED.viewHTML({ keys: ds.map(k => dayKey(k)), get: k => r.days[k], ref: k => regularRow(r.empId, k), refShort: 'regular', sumHead: 'Hours', tone: ph === 'pending' ? 'pending' : (ph === 'past' || ph === 'declined') ? 'past' : '' })}
         <div class="vlegend" style="margin-top:12px"><span><i class="vsw" style="background:${ph === 'pending' ? 'var(--a-pending)' : (ph === 'past' || ph === 'declined') ? 'var(--a-faint)' : 'var(--a-avail)'}"></i>${ph === 'pending' ? 'Requested hours — waiting for approval' : ph === 'declined' ? 'Requested hours — declined' : isMgr() ? 'Hours on these days' : 'Your hours on these days'}</span><span><i class="vsw" style="border:1px dashed var(--a-primary);background:transparent"></i>${isMgr() ? 'Regular hours' : 'Your regular hours'}</span><span><span class="vtag diff">Changed</span>Differs from regular</span></div></div></section>` : `
       <div class="tv-strip">
         <div class="vlegend"><span><i class="vsw" style="background:${col}"></i>${ph === 'pending' ? 'Requested hours — waiting for approval' : ph === 'declined' ? 'Requested hours — declined' : isMgr() ? 'Hours on these days' : 'Your hours on these days'}</span><span><i class="vsw" style="background:var(--a-ref);height:4px"></i>${isMgr() ? 'Regular hours' : 'Your regular hours'}</span></div>
         <div class="wg-wrap" style="margin-top:10px"><div class="wg ro" style="min-width:760px">
           <div class="wg-head"><span class="rh">Day</span><div class="hrs">${Array.from({ length: 24 }, (_, h) => `<span>${h12(h)}</span>`).join('')}</div><span class="rh">Hours</span></div>
           ${ds.map(k => { const row = r.days[k], ref = regularRow(r.empId, k), sm = sameRow(row, ref);
-            return `<div class="wg-row ${k === T ? 'sel' : ''}"><div class="wg-line">
-              <div class="rlab"><b>${DAYS[weekday(k)]} ${k === T ? '<span class="vtag diff">Today</span>' : ''}</b><small>${fDY(k).slice(4)}</small></div>
+            return `<div class="wg-row"><div class="wg-line">
+              <div class="rlab"><b>${DAYS[weekday(k)]}</b></div>
               <div class="trk"><div class="tv-htrack">${bars(row, col, true)}${rowHrs(row) ? '' : '<span class="tv-hoff">Unavailable</span>'}</div><div class="refbar">${refBars(ref)}</div></div>
               <div class="rsum one"><b>${rowHrs(row) ? rowHrs(row) + ' hrs' : 'Off'}</b><span class="vtag">${sm ? 'Same as regular' : 'Regular: ' + rangeShort(ref)}</span></div>
             </div></div>`; }).join('')}
         </div></div></div></section>`}`;
   }
+  /* one day of the week as a row (the iso is only the source of the hours / regular reference) */
+  const dayKey = k => { const w = weekday(k); return { k, w, today: false, label: DAYS_FULL[w], sub: '', short: DAYS[w], date: '', title: DAYS_FULL[w], chip: DAYS[w] }; };
   /* one date as a row of the hours editor / timeline */
   const dateKey = k => { const w = weekday(k), d = toD(k).getUTCDate(), m = MON[toD(k).getUTCMonth()];
     return { k, w, today: k === TODAY(), label: DAYS_FULL[w], sub: `${d} ${m} ${k.slice(0, 4)}`, short: DAYS[w], date: `${d} ${m}`, title: `${DAYS_FULL[w]}, ${d} ${m}`, chip: String(d) }; };
@@ -1404,13 +1427,15 @@
     const T = TODAY();
     const R = { start: r ? r.start : '', end: r ? r.end : '', reason: r ? r.reason || '' : '', editId: r ? r.id : null, pat: {}, cells: {}, sel: null, week: 0, pop: null, calBase: null, hover: null };
     for (let w = 0; w < 7; w++) R.pat['p' + w] = regularRow(CH.empId, addDays(T, (w - weekday(T) + 7) % 7 || 7));
-    if (r) Object.keys(r.days).forEach(k => { R.cells[k] = r.days[k].slice(); });
+    if (r) recWeek(r).forEach(x => { R.pat['p' + x.w] = x.row.slice(); });
     R.base = r ? JSON.stringify({ s: r.start, e: r.end, d: r.days, re: r.reason || '' }) : null;
     CH.R = R; reqSync();
     if (window.AVED) AVED.reset('tvr');
   }
   const reqDates = () => { const R = CH.R; if (!R.start || !R.end || R.end < R.start) return []; return isoRange(R.start, R.end); };
-  function reqSync() { const R = CH.R; reqDates().forEach(k => { if (!R.cells[k]) R.cells[k] = R.pat['p' + weekday(k)].slice(); }); }
+  function reqSync() {}
+  const cellOf = k => CH.R.pat['p' + weekday(k)];                  // a date's hours = its weekday's hours
+  const reqWds = () => wdOrder(reqDates());
   function reqWeeks() { const R = CH.R, o = []; for (let m = mondayOf(R.start); m <= R.end; m = addDays(m, 7)) o.push(m); return o; }
   function reqRows() {
     const R = CH.R, ds = reqDates();
@@ -1435,14 +1460,13 @@
   }
   function tvRequest() {
     const R = CH.R, ds = reqDates(), n = ds.length, iss = reqIssues();
-    const reqH = ds.reduce((t, k) => t + rowHrs(R.cells[k]), 0), regH = ds.reduce((t, k) => t + rowHrs(regularRow(CH.empId, k)), 0);
     const ms = minReq(), nm = addDays(mondayOf(TODAY()), 7);
     const q = (a, b, lbl) => `<button type="button" class="q ${R.start === a && R.end === b ? 'on' : ''}" data-tvq="${a}|${b}">${lbl}</button>`;
     wgBind('tvr', { get: reqGet, set: reqSet, setSel: k => { CH.R.sel = k; }, rerender: crewRerender,
-      keys: () => ds.length ? ds : Object.keys(R.pat), weekday: k => k[0] === 'p' ? +k.slice(1) : weekday(k) });
+      keys: () => reqKeys().map(x => x.k), weekday: k => k[0] === 'p' ? +k.slice(1) : weekday(k) });
     return `<div class="tv">
       <section class="v2-card tv-merged"><div class="tv-head">
-        <div><h1>${isMgr() ? (R.editId ? 'Edit temporary availability' : `Add temporary availability for ${esc(EN())}`) : R.editId ? (isEff(byId(R.editId)) ? 'Change upcoming temporary availability' : 'Edit request') : 'Request temporary availability'}</h1><p>Choose your dates, then set the hours you can work on each day.</p></div>
+        <div><h1>${isMgr() ? (R.editId ? 'Edit temporary availability' : `Add temporary availability for ${esc(EN())}`) : R.editId ? (isEff(byId(R.editId)) ? 'Change upcoming temporary availability' : 'Edit request') : 'Request temporary availability'}</h1><p>Choose your dates, then set the hours for each day of the week.</p></div>
         <span class="grow"></span>
         <button type="button" class="vbtn ghost" data-tv="cancel">Cancel</button>
         <button type="button" class="vbtn primary" data-tv="review" ${n && !iss.err ? '' : 'disabled'} title="${n ? '' : 'Pick a start and end date first'}"><i data-lucide="${isMgr() ? 'check' : 'send'}"></i>${isMgr() ? 'Review &amp; save' : 'Review &amp; submit'}</button>
@@ -1459,18 +1483,17 @@
         </div>
         ${n || iss.warn.length ? `<div class="tv-notes">
           ${iss.err ? `<div class="vnote err"><i data-lucide="alert-circle"></i><div>${iss.err}</div></div>`
-            : n ? `<div class="vnote info"><i data-lucide="info"></i><div><b>${fD(ds[0])} → ${fDY(ds[n - 1])}</b> · ${plural(n, 'day')}. ${n <= 7 ? 'Only these dates are shown below.' : 'Shown one week at a time — use the week tabs to move between weeks.'} ${isMgr() ? '<b>No approval needed</b> — it takes priority over regular hours on these dates as soon as you save.' : 'Your manager approves it before it replaces your regular hours on these dates.'}</div></div>` : ''}
+            : n ? `<div class="vnote info"><i data-lucide="info"></i><div><b>${fD(ds[0])} → ${fDY(ds[n - 1])}</b> · ${dayList(reqWds())}. Set the hours for each day of the week below — they apply on that day every week of the range. ${isMgr() ? '<b>No approval needed</b> — it takes priority over regular hours during these dates as soon as you save.' : 'Your manager approves it before it replaces your regular hours during these dates.'}</div></div>` : ''}
           ${iss.warn.map(w => `<div class="vnote warn"><i data-lucide="alert-triangle"></i><div>${w}</div></div>`).join('')}</div>` : ''}
       </section>
       <section class="v2-card tv-step tv-hours">
         <div class="tv-sth"><span class="n"><i data-lucide="clock-3"></i></span><h2>Set your hours</h2>
-          <span class="tv-sub">${n ? `${plural(n, 'day')} · only the dates you picked are shown` : 'No dates picked yet — showing every weekday filled with your regular hours. Pick dates and only those days are shown.'}</span></div>
+          <span class="tv-sub">${n ? `${dayList(reqWds())} · the same hours every week of the range` : 'No dates picked yet — showing every day of the week filled with your regular hours. Pick dates and only the days in that range are shown.'}</span></div>
         <div class="v2-tools">
           <div class="v2-imode" role="tablist" aria-label="How to set hours">
             <button type="button" role="tab" data-imode="drag" aria-selected="${CH.imode !== 'time'}"><i data-lucide="mouse-pointer-2"></i>Drag on grid</button>
             <button type="button" role="tab" data-imode="time" aria-selected="${CH.imode === 'time'}"><i data-lucide="clock-3"></i>Enter times</button></div>
           ${window.AVED ? AVED.toolsHTML('tvr', reqCfg()) : ''}</div>
-        ${n > 7 ? tvWeekTabs() : ''}
         <div class="v2-gridbox" id="tvEd"></div>
       </section>
     </div>`;
@@ -1478,17 +1501,16 @@
   /* the hours editor (avail-editor.js) for the request: weekly pattern before dates, the picked dates after */
   function reqKeys() {
     const R = CH.R, ds = reqDates();
-    if (!ds.length) return [1, 2, 3, 4, 5, 6, 0].map(w => ({ k: 'p' + w, w, sub: 'Every ' + DAYS_FULL[w] }));
-    if (ds.length <= 7) return ds.map(dateKey);
-    const wk = reqWeeks(); R.week = Math.min(R.week, wk.length - 1);
-    return isoRange(wk[R.week], addDays(wk[R.week], 6)).filter(k => k >= R.start && k <= R.end).map(dateKey);
+    if (!ds.length) return WK.map(w => ({ k: 'p' + w, w, sub: 'Every ' + DAYS_FULL[w] }));
+    return reqWds().map(w => ({ k: 'p' + w, w, sub: '' }));
   }
   const patRef = w => regularRow(CH.empId, addDays(TODAY(), (w - weekday(TODAY()) + 7) % 7 || 7));
   function reqCfg() {
     const n = reqDates().length;
-    return { keys: reqKeys(), get: reqGet, set: reqSet, ref: k => k[0] === 'p' ? patRef(+k.slice(1)) : regularRow(CH.empId, k),
+    const ds = reqDates(), refOf = w => { const iso = ds.find(k => weekday(k) === w); return iso ? regularRow(CH.empId, iso) : patRef(w); };
+    return { keys: reqKeys(), get: reqGet, set: reqSet, ref: k => k[0] === 'p' ? refOf(+k.slice(1)) : regularRow(CH.empId, k),
       mode: CH.imode === 'time' ? 'time' : 'drag', refShort: 'regular', refLegend: isMgr() ? 'Regular hours' : 'Your regular hours',
-      totalLabel: n ? (isMgr() ? 'Hours on these days' : 'Requested hours') : 'Weekly pattern', own: !isMgr(), onChange: crewRerender };
+      totalLabel: n ? (isMgr() ? 'Hours a week' : 'Requested hours a week') : 'Weekly pattern', own: !isMgr(), onChange: crewRerender };
   }
   function tvWeekTabs() {
     const R = CH.R, wk = reqWeeks();
@@ -1528,24 +1550,25 @@
   function tvReview() {
     const R = CH.R, ds = reqDates(), iss = reqIssues();
     if (!ds.length || iss.err) return;
-    const reqH = ds.reduce((t, k) => t + rowHrs(R.cells[k]), 0), regH = ds.reduce((t, k) => t + rowHrs(regularRow(CH.empId, k)), 0);
-    const days = {}; ds.forEach(k => { days[k] = R.cells[k].slice(); });
+    const wds = reqWds(), wIso = w => ds.find(k => weekday(k) === w);
+    const reqH = wds.reduce((t, w) => t + rowHrs(R.pat['p' + w]), 0), regH = wds.reduce((t, w) => t + rowHrs(regularRow(CH.empId, wIso(w))), 0);
+    const days = {}; ds.forEach(k => { days[k] = cellOf(k).slice(); });
     if (R.base && R.base === JSON.stringify({ s: R.start, e: R.end, d: days, re: R.reason || '' })) return toast('Nothing changed in this request', 'warning');
     if (ds.every(k => sameRow(days[k], resolve(CH.empId, k).row)))
       return dialog({ tone: 'info', icon: 'info', title: isMgr() ? 'Nothing to change' : 'Nothing to request', body: '<p>These hours match the availability that already applies on every selected date. Change at least one day or time slot.</p>', ok: 'OK', noCancel: true });
-    const chg = ds.filter(k => !sameRow(days[k], regularRow(CH.empId, k))).length;
+    const chg = wds.filter(w => !sameRow(R.pat['p' + w], regularRow(CH.empId, wIso(w)))).length;
     let L = document.getElementById('tvLayer');
     if (!L) { L = document.createElement('div'); L.id = 'tvLayer'; L.className = 'v2'; document.body.appendChild(L); L.addEventListener('click', tvLayerClick); }
     L.innerHTML = `<div class="tv-ov"><div class="tv-modal" role="dialog" aria-modal="true" aria-labelledby="tvMh">
       <div class="tv-modal-h"><h3 id="tvMh">${isMgr() ? `Review temporary availability · ${esc(EN())}` : 'Review your request'}</h3><button type="button" class="vicon" data-tvm="close" aria-label="Close"><i data-lucide="x"></i></button></div>
       <div class="tv-modal-b">
         <div class="tv-range" style="margin:0">${tile(ds[0], 'Start', 'pend')}<span class="tv-arrow"><i data-lucide="arrow-right"></i></span>${tile(ds[ds.length - 1], 'End', 'pend')}</div>
-        <div class="tv-stats"><div class="tv-stat"><small>Days</small><b>${ds.length}</b></div><div class="tv-stat"><small>Requested hours</small><b>${reqH} hrs</b></div><div class="tv-stat"><small>Days changed from regular</small><b>${chg}</b></div></div>
+        <div class="tv-stats"><div class="tv-stat"><small>Days</small><b>${dayList(wds)}</b></div><div class="tv-stat"><small>Hours a week</small><b>${reqH} hrs</b></div><div class="tv-stat"><small>Days changed from regular</small><b>${chg}</b></div></div>
         ${R.reason ? `<p style="margin:0 0 10px;font-size:13px"><span style="color:var(--a-muted)">Reason:</span> ${esc(R.reason)}</p>` : ''}
         ${iss.warn.map(w => `<div class="vnote warn" style="margin:0 0 10px"><i data-lucide="alert-triangle"></i><div>${w}</div></div>`).join('')}
-        <div class="tv-rvlist">${ds.map(k => { const c = !sameRow(days[k], regularRow(CH.empId, k)); return `<div class="tv-rv ${c ? 'chg' : ''}"><b>${fD(k)}</b><span>${rangeShort(days[k])}${c ? ' <span class="vtag diff">Changed</span>' : ''}</span><span class="x">${rowHrs(days[k])}h</span></div>`; }).join('')}</div>
+        <div class="tv-rvlist">${wds.map(w => { const row = R.pat['p' + w], c = !sameRow(row, regularRow(CH.empId, wIso(w))); return `<div class="tv-rv ${c ? 'chg' : ''}"><b>${DAYS_FULL[w]}</b><span>${rangeShort(row)}${c ? ' <span class="vtag diff">Changed</span>' : ''}</span><span class="x">${rowHrs(row)}h</span></div>`; }).join('')}</div>
         ${isMgr() ? (() => { const cf = shiftConflicts(CH.empId, days); return cf.length ? `<div class="vnote warn" style="margin:10px 0 0"><i data-lucide="alert-triangle"></i><div><b>${plural(cf.length, 'scheduled shift')}</b> fall outside these hours. They stay on the schedule and are flagged for review.<ul style="margin:4px 0 0;padding-left:18px">${cf.slice(0, 4).map(x => `<li>${fD(x.iso)}: ${hm(x.s)} – ${hm(x.e)}${x.role ? ` (${esc(x.role)})` : ''}</li>`).join('')}${cf.length > 4 ? `<li>+${cf.length - 4} more</li>` : ''}</ul></div></div>` : ''; })() : ''}
-        <p style="font-size:12px;color:var(--a-muted);margin:12px 0 0">Regular hours for these dates: ${regH} hrs. ${isMgr() ? `<b>No approval needed</b> — this takes priority over ${esc(EN())}’s regular hours on these dates as soon as you save. Regular availability itself doesn’t change.` : '<b>Nothing changes until your manager approves.</b>'}${!isMgr() && R.editId ? (isEff(byId(R.editId)) ? ' Until then, your <b>regular hours</b> apply on these dates instead of the current temporary hours.' : ' Updating sends it for review again.') : ''}</p>
+        <p style="font-size:12px;color:var(--a-muted);margin:12px 0 0">Regular hours for these days: ${regH} hrs a week. ${isMgr() ? `<b>No approval needed</b> — this takes priority over ${esc(EN())}’s regular hours on these dates as soon as you save. Regular availability itself doesn’t change.` : '<b>Nothing changes until your manager approves.</b>'}${!isMgr() && R.editId ? (isEff(byId(R.editId)) ? ' Until then, your <b>regular hours</b> apply on these dates instead of the current temporary hours.' : ' Updating sends it for review again.') : ''}</p>
       </div>
       <div class="tv-modal-f"><button type="button" class="vbtn" data-tvm="close">Back to editing</button><button type="button" class="vbtn primary" data-tvm="submit"><i data-lucide="${isMgr() ? 'check' : 'send'}"></i>${isMgr() ? (R.editId ? 'Save changes' : 'Assign now') : R.editId ? 'Update request' : 'Send request'}</button></div>
     </div></div>`;
@@ -1558,7 +1581,7 @@
     const b = e.target.closest('[data-tvm]'); if (!b) return;
     if (b.dataset.tvm === 'close') { L.innerHTML = ''; return; }
     const R = CH.R, ds = reqDates(), me = CH.ctx.me, days = {};
-    ds.forEach(k => { days[k] = R.cells[k].slice(); });
+    ds.forEach(k => { days[k] = cellOf(k).slice(); });
     let r = R.editId ? byId(R.editId) : null;
     if (isMgr()) {
       if (r) { Object.assign(r, { start: R.start, end: R.end, days, reason: R.reason.trim(), updatedAt: NOW() }); r.log.push({ t: 'Edited', at: NOW(), by: MGR, note: fmtRange(R.start, R.end) }); }
@@ -1667,7 +1690,7 @@
   }, true);
   function reqDirty() {
     const R = CH.R; if (!R) return false;
-    if (R.base) { const days = {}; reqDates().forEach(k => { days[k] = R.cells[k]; }); return R.base !== JSON.stringify({ s: R.start, e: R.end, d: days, re: R.reason || '' }); }
+    if (R.base) { const days = {}; reqDates().forEach(k => { days[k] = cellOf(k); }); return R.base !== JSON.stringify({ s: R.start, e: R.end, d: days, re: R.reason || '' }); }
     return !!(R.start || R.end);
   }
   function exitCrewEdit() { CH.mode = 'view'; CH.R = null; const L = document.getElementById('tvLayer'); if (L) L.innerHTML = ''; }

@@ -497,6 +497,22 @@
       <ul>${shown.map(s => `<li>${DAYS[weekday(s.date)]}, ${fmt(s.date)}: ${hm(s.start)} – ${hm(s.end)} (${esc(s.role)})</li>`).join('')}${list.length > shown.length ? `<li>+${list.length - shown.length} more</li>` : ''}</ul>
       <p>These shifts stay on the schedule and are flagged for review.</p>`; };
 
+  /* "Are you sure you want to update the availability for Mon, Tue?" — a Before / After table of the
+     days of the week that change, plus the effective date (and what it was, when it moves) */
+  function confirmDaysHTML(draft, base, txt, eff, effWas) {
+    const ds = [1, 2, 3, 4, 5, 6, 0].filter(d => draft[d].some((v, h) => v !== base[d][h]));
+    const effMoved = !!(effWas && eff && effWas !== eff);
+    const what = ds.length === 7 ? 'every day of the week' : ds.map(d => DAYS[d]).join(', ');
+    const q = ds.length ? `Are you sure you want to update the availability for <b>${what}</b>${effMoved ? ' and the effective date' : ''}?`
+      : 'The hours stay the same on every day — only the effective date changes. Are you sure you want to update it?';
+    const row = (k, was, now, cls) => `<div class="avc-r ${cls || ''}"><b>${k}</b><span class="avc-was">${was}</span><i class="avc-to">→</i><span class="avc-now">${now}</span></div>`;
+    return `<p class="avc-q">${q}</p>
+      <div class="avc">
+        <div class="avc-r avc-h"><b>Day</b><span>Before</span><i></i><span>After</span></div>
+        ${ds.map(d => row(DAYS_FULL[d], txt(base[d]), txt(draft[d]))).join('')}
+        ${eff ? (effMoved ? row('Effective from', fmt(effWas), fmt(eff), 'avc-eff') : `<div class="avc-r avc-eff"><b>Effective from</b><span class="avc-now avc-one">${fmt(eff)}</span></div>`) : ''}
+      </div>`;
+  }
   function trySave() {
     S.triedSave = true;
     const k = analyse(S.eff);
@@ -507,8 +523,7 @@
     const closingReq = !!(r && S.baseKey !== 'req');
     const conflicts = conflictsFor(E, S.draft);
     const empty = gridHrs(S.draft) === 0;
-    if (!overriding && !closingReq && !conflicts.length && !empty) return commit(E);
-    let body = '';
+    let body = confirmDaysHTML(S.draft, baseGrid(), rangeText, E, S.baseKey === 'up' && u ? u.eff : S.baseKey === 'req' && r ? r.eff : '');
     if (overriding) body += `<p>An upcoming availability is already scheduled. Only one upcoming availability can exist, so saving will replace it:</p>
       <div class="box">Upcoming from <b>${fmt(u.eff)}</b> · ${gridHrs(u.grid)} hrs/week · saved by ${esc(u.updatedBy)}</div>
       <p>The new availability will apply from <b>${E === today() ? 'today' : fmt(E)}</b>.</p>`;
@@ -516,9 +531,9 @@
     if (conflicts.length) body += conflictHTML(conflicts, overriding || closingReq ? '<div class="sec">Shift conflicts</div>' : '');
     if (empty) body += `<p>No hours are marked available. <b>${esc(e.name)} will show as unavailable all week from ${E === today() ? 'today' : fmt(E)}.</b></p>`;   // C11
     const strong = overriding || closingReq;
-    dialog({ tone: strong ? 'danger' : 'warn', icon: 'alert-triangle',
-      title: overriding ? 'Replace upcoming availability?' : closingReq ? 'Replace the pending request?' : 'Check before saving', body,
-      ok: strong ? 'Replace and save' : 'Save anyway', okCls: strong ? 'danger' : 'primary', onOk: () => commit(E) });
+    dialog({ tone: strong ? 'danger' : conflicts.length || empty ? 'warn' : 'info', icon: strong || conflicts.length || empty ? 'alert-triangle' : 'calendar-check',
+      title: overriding ? 'Replace upcoming availability?' : closingReq ? 'Replace the pending request?' : conflicts.length || empty ? 'Check before saving' : `Update ${esc(first(e.name))}’s availability?`, body,
+      ok: strong ? 'Replace and save' : conflicts.length || empty ? 'Save anyway' : 'Yes, update', okCls: strong ? 'danger' : 'primary', onOk: () => commit(E) });
   }
 
   /* C6/C7/C8/C9: drop any upcoming (single-upcoming rule) and any version starting on E, then add the new one */

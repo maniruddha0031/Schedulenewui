@@ -411,6 +411,22 @@
     dialog({ tone: 'warn', icon: 'alert-triangle', title: 'Discard your changes?', body: '<p>Your changes haven’t been submitted. Leaving now discards them.</p>', ok: 'Discard changes', okCls: 'danger', onOk: then });
   }
 
+  /* "Are you sure you want to update the availability for Mon, Tue?" — a Before / After table of the
+     days of the week that change, plus the effective date (and what it was, when it moves) */
+  function confirmDaysHTML(draft, base, txt, eff, effWas) {
+    const ds = [1, 2, 3, 4, 5, 6, 0].filter(d => draft[d].some((v, h) => v !== base[d][h]));
+    const effMoved = !!(effWas && eff && effWas !== eff);
+    const what = ds.length === 7 ? 'every day of the week' : ds.map(d => DAYS[d]).join(', ');
+    const q = ds.length ? `Are you sure you want to update the availability for <b>${what}</b>${effMoved ? ' and the effective date' : ''}?`
+      : 'The hours stay the same on every day — only the effective date changes. Are you sure you want to update it?';
+    const row = (k, was, now, cls) => `<div class="avc-r ${cls || ''}"><b>${k}</b><span class="avc-was">${was}</span><i class="avc-to">→</i><span class="avc-now">${now}</span></div>`;
+    return `<p class="avc-q">${q}</p>
+      <div class="avc">
+        <div class="avc-r avc-h"><b>Day</b><span>Before</span><i></i><span>After</span></div>
+        ${ds.map(d => row(DAYS_FULL[d], txt(base[d]), txt(draft[d]))).join('')}
+        ${eff ? (effMoved ? row('Effective from', fmt(effWas), fmt(eff), 'avc-eff') : `<div class="avc-r avc-eff"><b>Effective from</b><span class="avc-now avc-one">${fmt(eff)}</span></div>`) : ''}
+      </div>`;
+  }
   function trySubmit() {
     S.tried = true;
     if (!S.eff || S.eff < minEff()) { render(); const i = $('eaEff'); i && i.focus(); return; }   // R1
@@ -421,7 +437,7 @@
       dialog({ tone: 'info', icon: 'info', title: 'Nothing to request', body: `<p>These hours match the availability that will already apply on ${fmt(E)}. Change at least one day, day part or hour.</p>`, ok: 'OK', noCancel: true });
       return;
     }
-    let body = '', title = '', tone = 'warn', ok = 'Submit request';
+    let body = '', title = '', tone = 'warn', ok = editingOpen() ? 'Update request' : 'Submit request';
     if (o && !editingOpen()) {                                                                   // R4
       title = 'Replace your existing request?'; tone = 'danger'; ok = 'Replace request';
       body += `<p>You can only have one open request. Submitting replaces:</p><div class="box">${chip(o.status)} From <b>${fmt(o.eff)}</b> · ${gridHrs(o.grid)} hrs/week</div>`;
@@ -435,8 +451,8 @@
       body += `<p>Your manager’s upcoming availability from <b>${fmt(S.mgrUp.eff)}</b> (${gridHrs(S.mgrUp.grid)} hrs/week) will be <b>replaced by this request</b>.</p>
         <p>The request goes to your manager as <b>Pending approval</b>. Until it’s approved, your current availability keeps applying.</p>`;
     }
-    if (!body) return commit(E);
-    dialog({ tone, icon: tone === 'danger' ? 'alert-triangle' : 'send', title, body, ok, okCls: tone === 'danger' ? 'danger' : 'primary', onOk: () => commit(E) });
+    body = confirmDaysHTML(S.draft, baseGrid(), r => rtext(r) || 'Unavailable', E, editingOpen() ? o.eff : (S.baseKey === 'mgr' && S.mgrUp ? S.mgrUp.eff : '')) + body;
+    dialog({ tone: title ? tone : 'info', icon: tone === 'danger' ? 'alert-triangle' : 'send', title: title || 'Update your availability?', body, ok, okCls: tone === 'danger' ? 'danger' : 'primary', onOk: () => commit(E) });
   }
   function commit(E) {                                                                             // R4: one open request
     const o = openReq(), at = nowStamp(), ME = me().name;
