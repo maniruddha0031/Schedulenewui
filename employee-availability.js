@@ -209,7 +209,7 @@
   function renderMergedChrome() {
     const tE = !!(TA() && TA().crewEditing($('taMain'))), editing = S.mode === 'edit' || tE, o = openReq();
     $('eaModes').className = 'avx-title'; $('eaModes').removeAttribute('role');
-    $('eaModes').innerHTML = '<h1>My Availability</h1><p>Your weekly hours, plus any dates where you can work different hours.</p>';
+    $('eaModes').innerHTML = `<h1>My Availability</h1><p>${AVMERGE.noTemp() ? 'The hours you can work every week, and the date they take effect.' : 'Your weekly hours, plus any dates where you can work different hours.'}</p>`;
     $('eaTopR').innerHTML = merged() === 'full' && editing ? '' : AVMERGE.ddHTML(ddItems());
     $('eaRegHead').innerHTML = '';
     const n = TA() ? TA().crewPending(myId()) : 0;
@@ -335,7 +335,7 @@
       else if (o) { t = `Updates your pending request${S.eff !== o.eff ? `; the effective date moves from ${fmt(o.eff)} to <b>${fmt(S.eff)}</b>` : ''}.`; cls = 'n-info'; }
       else { t = `If approved, this applies from <b>${fmt(S.eff)}</b>.` + mgrLine; cls = mgrLine ? 'n-warn' : 'n-info'; }
     } else if (S.sel === 'req' && S.req && S.req.status === 'rejected') { t = 'Your manager didn’t approve this request. Use <b>Request a change</b> to send a new one.'; cls = 'n-err'; }
-    else if (S.sel === 'current' && TA() && TA().activeNotice(myId())) {
+    else if (S.sel === 'current' && TA() && !(window.AVMERGE && AVMERGE.noTemp()) && TA().activeNotice(myId())) {
       const tn = TA().activeNotice(myId());
       t = `<b>Temporary availability ${tn.start <= TODAY() ? 'is in effect' : 'is coming up'}</b> for ${TA().fmtRange(tn.start, tn.end)} — it replaces these regular hours on those dates only.`; cls = 'n-info'; act = '<button type="button" class="ta-link" data-eatab="temp">View</button>';
     }

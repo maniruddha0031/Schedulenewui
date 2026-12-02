@@ -241,7 +241,7 @@
     const tE = !!(TA() && TA().crewEditing($('avmTemp'))), editing = S.mode === 'edit' || tE;
     const e = emp(), fn = esc(first(e.name)), r = pendReq(), u = upc();
     $('avmModes').className = 'avx-title'; $('avmModes').removeAttribute('role');
-    $('avmModes').innerHTML = `<p>${fn}’s weekly hours, plus any dates with different hours.</p>`;
+    $('avmModes').innerHTML = `<p>${AVMERGE.noTemp() ? `The hours ${fn} can work every week, and the date they take effect.` : `${fn}’s weekly hours, plus any dates with different hours.`}</p>`;
     $('avmTopR').innerHTML = merged() === 'full' && editing ? '' : AVMERGE.ddHTML(ddItems());
     $('avmRegHead').innerHTML = '';
     const n = TA() ? TA().mgrPending(S.empId) : 0;
@@ -393,7 +393,7 @@
     } else if (!c) {
       t = `${esc(e.name)} doesn’t have any availability saved yet. Use <b>Update Regular Availability</b> to add it — you’ll start from a blank week.`; cls = 'n-muted';   // C19
     } else {
-      const tn = TA() && TA().activeNotice(S.empId);
+      const tn = TA() && !(window.AVMERGE && AVMERGE.noTemp()) && TA().activeNotice(S.empId);
       if (tn) { t = `<b>Temporary availability ${tn.start <= T ? 'is in effect' : 'is scheduled'}</b> for ${TA().fmtRange(tn.start, tn.end)} and takes priority over these regular hours on those dates.`; cls = 'n-info'; act = '<button type="button" class="ta-link" data-mtab="temp">View</button>'; }
     }
     $('avmNote').innerHTML = t ? `<div class="ea-note ${cls}"><i data-lucide="${NOTE_IC[cls]}"></i><div class="tx">${t}</div>${act}</div>` : '';

@@ -9,10 +9,12 @@
      availPanel  Availability: Regular + Temporary on one screen, editing in a side panel
      availFull   Availability: Regular + Temporary on one screen, editing full screen
      availTempReg Availability: current tabs, with temporary hours shown on the Regular view
+     availEffOnly Availability: phase 1 — regular availability with effective dates only, full-screen
+                  editing (like availFull), temporary availability hidden. ON by default.
    The availability flags are alternatives: only one can be on at a time.
    All off = current design (separate Regular / Temporary tabs).
 
-   API: window.DFLAGS.get(name) · set(name, on) · availMode() → 'panel' | 'full' | null
+   API: window.DFLAGS.get(name) · set(name, on) · availMode() → 'panel' | 'full' | null · noTemp()
    Event: window 'dflags:change' (also fired when another tab changes the flags)
    ===================================================================== */
 (function () {
@@ -29,10 +31,14 @@
           desc: 'Regular and temporary availability on one screen. "Add/Update Availability" opens the editor full screen in place of the page.' },
         { key: 'availTempReg', title: 'Temporary availability on the Regular view',
           desc: 'Current design with tabs, but the Regular tab also shows temporary availability for the next 7 days: the temporary hours replace the bar on those days, the regular hours stay as a dashed outline, and a "Temp · dates" tag sits under the day.' },
+        { key: 'availEffOnly', title: 'Enable effective date concept · hide temporary availability',
+          desc: 'Phase 1 (on by default): only regular availability, with the Current / Requested versions and an effective date, on the full-screen layout of version 2. The Temporary availability section and its options are hidden until phase 2.' },
       ] },
   ];
 
-  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const DEFAULTS = { availEffOnly: true };          // used until the flag has been switched once
+  const read = () => { let v; try { v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { v = {}; }
+    Object.keys(DEFAULTS).forEach(k => { if (!(k in v)) v[k] = DEFAULTS[k]; }); return v; };
   const write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
   const fire = () => window.dispatchEvent(new CustomEvent('dflags:change'));
   function get(name) { return !!read()[name]; }
@@ -42,8 +48,9 @@
     if (on && sec && sec.group) sec.flags.forEach(f => { if (f.key !== name) v[f.key] = false; });   // one version per group
     write(v); fire();
   }
-  const availMode = () => { const v = read(); return v.availPanel ? 'panel' : v.availFull ? 'full' : null; };
-  window.DFLAGS = { get, set, availMode };
+  const availMode = () => { const v = read(); return v.availPanel ? 'panel' : (v.availFull || v.availEffOnly) ? 'full' : null; };
+  const noTemp = () => !!read().availEffOnly;
+  window.DFLAGS = { get, set, availMode, noTemp };
   window.addEventListener('storage', e => { if (e.key === KEY) { fire(); if (isOpen()) render(); } });
 
   /* ---------------- styles ---------------- */

@@ -17,7 +17,12 @@
   const KEY = 'zipDesignFlags';
   function mode() {
     if (window.DFLAGS) return DFLAGS.availMode();
-    try { const v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return v.availPanel ? 'panel' : v.availFull ? 'full' : null; } catch (e) { return null; }
+    try { const v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return v.availPanel ? 'panel' : (v.availFull || v.availEffOnly !== false) ? 'full' : null; } catch (e) { return null; }
+  }
+  /* flag 'availEffOnly' (phase 1): temporary availability is on hold, so it is hidden everywhere */
+  function noTemp() {
+    if (window.DFLAGS && DFLAGS.noTemp) return DFLAGS.noTemp();
+    try { const v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return v.availEffOnly !== false; } catch (e) { return true; }
   }
   const icons = () => { try { window.lucide && lucide.createIcons(); } catch (e) {} };
   const HOSTS = [];
@@ -30,6 +35,8 @@
       <span class="avx-grow"></span>${o.right || ''}`;
   }
   function ddHTML(items) {
+    if (noTemp()) { const it = items.find(x => x.act === 'reg');   // only regular: a plain button, no menu
+      return it ? `<button type="button" class="vbtn primary" data-avx-act="reg" title="${it.title}"><i data-lucide="pencil"></i>Update Regular Availability</button>` : ''; }
     return `<div class="avx-dd">
       <button type="button" class="vbtn primary" data-avx="dd" aria-haspopup="menu" aria-expanded="false"><i data-lucide="pencil"></i>Add/Update Availability<i data-lucide="chevron-down" class="avx-car"></i></button>
       <div class="avx-ddm" role="menu" hidden>${items.map(it => `<button type="button" role="menuitem" class="avx-ddi" data-avx-act="${it.act}">
@@ -67,7 +74,7 @@
     if (!M) { close(H); H.regMain.hidden = false; H.tempWrap.hidden = false; H.regHead.hidden = true; H.tempHead.hidden = true; return; }
     if (M === 'full') {
       close(H);
-      H.regMain.hidden = tE; H.tempWrap.hidden = rE;
+      H.regMain.hidden = tE; H.tempWrap.hidden = rE || noTemp();
       H.regHead.hidden = rE; H.tempHead.hidden = tE;
       return;
     }
@@ -170,5 +177,5 @@
   }
   const effHTML = (date, rest) => `<span class="avx-eff"><i data-lucide="calendar-days"></i>Effective from <b>${date}</b></span>${(rest || []).filter(Boolean).map(x => `<span class="avx-bsep"></span><span>${x}</span>`).join('')}`;
 
-  window.AVMERGE = { mode, host, pre, sync, close, headHTML, ddHTML, icons, barLayout, effHTML };
+  window.AVMERGE = { mode, noTemp, host, pre, sync, close, headHTML, ddHTML, icons, barLayout, effHTML };
 })();
