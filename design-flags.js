@@ -37,9 +37,16 @@
   ];
 
   const DEFAULTS = { availEffOnly: true };          // used until the flag has been switched once
-  const read = () => { let v; try { v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { v = {}; }
-    Object.keys(DEFAULTS).forEach(k => { if (!(k in v)) v[k] = DEFAULTS[k]; }); return v; };
+  /* Bump DEFAULTS_VER to put every browser back on the defaults once (e.g. a new phase ships).
+     v3: phase 1 (effective date, temporary hidden) for everyone, even if they had picked another version. */
+  const DEFAULTS_VER = 3;
   const write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  const read = () => { let v; try { v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { v = {}; }
+    if (v._dv !== DEFAULTS_VER) {
+      SECTIONS.forEach(s => s.flags.forEach(f => { if (f.key in DEFAULTS) v[f.key] = DEFAULTS[f.key]; else if (s.group === 'avail') v[f.key] = false; }));
+      v._dv = DEFAULTS_VER; write(v);
+    }
+    Object.keys(DEFAULTS).forEach(k => { if (!(k in v)) v[k] = DEFAULTS[k]; }); return v; };
   const fire = () => window.dispatchEvent(new CustomEvent('dflags:change'));
   function get(name) { return !!read()[name]; }
   function set(name, on) {

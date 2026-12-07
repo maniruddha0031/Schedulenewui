@@ -15,14 +15,17 @@
 (function () {
   'use strict';
   const KEY = 'zipDesignFlags';
+  /* pages without design-flags.js (crew.html): flags saved before the current defaults version
+     (design-flags.js DEFAULTS_VER) count as the default, phase 1 */
+  function saved() { const v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return v._dv === 3 ? v : {}; }
   function mode() {
     if (window.DFLAGS) return DFLAGS.availMode();
-    try { const v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return v.availPanel ? 'panel' : (v.availFull || v.availEffOnly !== false) ? 'full' : null; } catch (e) { return null; }
+    try { const v = saved(); return v.availPanel ? 'panel' : (v.availFull || v.availEffOnly !== false) ? 'full' : null; } catch (e) { return null; }
   }
   /* flag 'availEffOnly' (phase 1): temporary availability is on hold, so it is hidden everywhere */
   function noTemp() {
     if (window.DFLAGS && DFLAGS.noTemp) return DFLAGS.noTemp();
-    try { const v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; return v.availEffOnly !== false; } catch (e) { return true; }
+    try { return saved().availEffOnly !== false; } catch (e) { return true; }
   }
   const icons = () => { try { window.lucide && lucide.createIcons(); } catch (e) {} };
   const HOSTS = [];
