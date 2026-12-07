@@ -272,3 +272,29 @@ html.dark .avm-eff input, html.dark .avm-dlg input { color-scheme: dark; }
 /* bar title: "Regular availability [Current | Upcoming | Requested]" */
 .ti b .ti-tag { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 17px; vertical-align: 2px; white-space: nowrap;
   color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); }
+
+/* editor links keep their blue inside the pop-up ('.avm-root button' sets color: inherit) */
+.avm-root .ae-oadd, .avm-root .ae-link { color: var(--a-primary); }
+.avm-root .ae-ost button { color: var(--a-muted); }
+.avm-root .ae-ost button.on { color: #fff; }
+
+/* compact editor inside the pop-up, so a week with two slots a day still fits without a long scroll */
+@media (min-width: 1251px) { .avm-root .ae-oh, .avm-root .ae-or { grid-template-columns: 96px 150px minmax(200px, 1fr) 312px 64px 60px; column-gap: 14px; } }
+.avm-root .ae-oh, .avm-root .ae-or { padding-left: 14px; padding-right: 14px; }
+.avm-root .ae-oh { height: 32px; }
+.avm-root .ae-or { padding-top: 5px; padding-bottom: 5px; }
+.avm-root .ae-or .ae-lbl b { font-size: 13px; }
+.avm-root .ae-or .ae-lbl small { font-size: 11px; }
+.avm-root .ae-ost button { padding: 4px 9px; font-size: 12px; }
+.avm-root .ae-or .ae-trk { height: 26px; }
+.avm-root .ae-or .ae-blk { top: 3px; bottom: 3px; font-size: 11.5px; }
+.avm-root .ae-oslots { gap: 3px; }
+.avm-root .ae-oline { min-height: 28px; gap: 4px; }
+.avm-root .ae-tsel { width: 102px; height: 28px; font-size: 12.5px; padding-left: 8px; }
+.avm-root .ae-oadd { font-size: 12px; }
+.avm-root .ae-oadd.ic { width: 24px; height: 24px; }
+.avm-root .ae-rm { width: 22px; height: 22px; }
+.avm-root .ae-otot b { font-size: 13px; }
+.avm-root .ae-otot small { font-size: 11px; }
+.avm-root .ae-oact .ae-ib { width: 26px; height: 26px; }
+.avm-root .ae-one .ae-foot { padding: 8px 14px; }

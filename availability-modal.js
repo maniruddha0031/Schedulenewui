@@ -494,7 +494,7 @@
   }
   const hm = h => { const hh = Math.floor(((h % 24) + 24) % 24), m = Math.round((h % 1) * 60); return `${hh % 12 || 12}:${String(m).padStart(2, '0')}${hh < 12 ? 'a' : 'p'}`; };
   const conflictHTML = (list, lead) => { const shown = list.slice(0, 6);
-    return `${lead || ''}<p><b>${list.length} scheduled shift${list.length > 1 ? 's' : ''}</b> fall outside the new availability:</p>
+    return `${lead || ''}<p><b>${list.length} scheduled shift${list.length > 1 ? 's' : ''}</b> ${list.length > 1 ? 'fall' : 'falls'} outside the new availability:</p>
       <ul>${shown.map(s => `<li>${DAYS[weekday(s.date)]}, ${fmt(s.date)}: ${hm(s.start)} – ${hm(s.end)} (${esc(s.role)})</li>`).join('')}${list.length > shown.length ? `<li>+${list.length - shown.length} more</li>` : ''}</ul>
       <p>These shifts stay on the schedule and are flagged for review.</p>`; };
 

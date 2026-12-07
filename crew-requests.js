@@ -76,7 +76,9 @@
           <button type="button" class="sd-icon-btn sd-icon-btn--blue" title="View Availability Grid" data-crq="ar|view|${empId}|0"><i data-lucide="layout-grid"></i></button>
           <button type="button" class="sd-icon-btn sd-icon-btn--ok" title="Approve" data-crq="ar|ok|${empId}|0"><i data-lucide="check"></i></button>
           <button type="button" class="sd-icon-btn sd-icon-btn--no" title="Decline" data-crq="ar|no|${empId}|0"><i data-lucide="x"></i></button></div></div>`; }).join(''));
-    const ta = window.TA ? window.TA.dashRows() : { html: '', n: 0 };
+    // phase 1 (Design Versions flag 4): temporary availability is on hold, so its requests stay off the dashboard
+    const noTemp = !!(window.DFLAGS && DFLAGS.noTemp && DFLAGS.noTemp());
+    const ta = window.TA && !noTemp ? window.TA.dashRows() : { html: '', n: 0 };
     add(panes[2], ta.html);
     typeFilter(panes[2]);
     const extra = [to.length, sw.length, ar.length + ta.n];
@@ -88,6 +90,11 @@
   let TYPE = 'all';
   function typeFilter(pane) {
     if (!pane || !window.TA) return;
+    if (window.DFLAGS && DFLAGS.noTemp && DFLAGS.noTemp()) {   // phase 1: only regular requests, no type filter
+      const f0 = pane.querySelector('.ta-dfilter'); if (f0) f0.remove();
+      pane.querySelectorAll('.ta-dhide').forEach(r => r.classList.remove('ta-dhide'));
+      return;
+    }
     pane.querySelectorAll('.sd-row').forEach(r => {
       if (r.dataset.atype) return;
       r.dataset.atype = 'regular';
@@ -213,6 +220,7 @@
     });
   }, true);
   window.addEventListener('storage', e => { if ([K.to, K.ar, K.sw, 'zipTempAvail'].includes(e.key)) render(); });
+  window.addEventListener('dflags:change', () => render());
 
   const css = document.createElement('style');
   css.textContent = `

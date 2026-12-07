@@ -877,7 +877,7 @@
     if (off === n) body += `<p class="w"><b>${esc(first(emp.name))} will show as unavailable on every selected date.</b></p>`;
     else if (off) body += `<p>${plural(off, 'date')} marked unavailable.</p>`;
     iss.warn.forEach(w => { body += `<p class="w">${w}</p>`; });
-    if (cf.length) body += `<div class="sec">Shift conflicts</div><p><b>${plural(cf.length, 'scheduled shift')}</b> fall outside these hours. They stay on the schedule and are flagged for review:</p>
+    if (cf.length) body += `<div class="sec">Shift conflicts</div><p><b>${plural(cf.length, 'scheduled shift')}</b> ${cf.length > 1 ? 'fall' : 'falls'} outside these hours. They stay on the schedule and are flagged for review:</p>
       <ul>${cf.slice(0, 5).map(s => `<li>${fmtW(s.iso)}: ${hm(s.s)} – ${hm(s.e)}${s.role ? ` (${esc(s.role)})` : ''}</li>`).join('')}${cf.length > 5 ? `<li>+${cf.length - 5} more</li>` : ''}</ul>`;
     dialog({ tone: cf.length || off === n ? 'warn' : 'info', icon: 'calendar-check', title: E.editingId ? 'Save changes?' : 'Assign temporary availability?', body,
       ok: E.editingId ? 'Save changes' : 'Assign now', okCls: 'primary', wide: true,
@@ -948,7 +948,7 @@
     const notes = [];
     if (r.reason) notes.push(`<div class="ta-note quote"><i data-lucide="message-square-quote"></i><div><b>${esc(first(e.name))}’s note:</b> <i>“${esc(r.reason)}”</i></div></div>`);
     if (eff.length && st === 'pending') notes.push(`<div class="ta-note warn"><i data-lucide="layers"></i><div>Overlaps existing temporary availability (${eff.map(x => fmtRange(x.start, x.end)).join(', ')}). Approving replaces it on the overlapping dates.</div></div>`);
-    if (cf.length && st === 'pending') notes.push(`<div class="ta-note warn"><i data-lucide="alert-triangle"></i><div><b>${plural(cf.length, 'scheduled shift')}</b> fall outside the requested hours. They stay on the schedule and get flagged if you approve.
+    if (cf.length && st === 'pending') notes.push(`<div class="ta-note warn"><i data-lucide="alert-triangle"></i><div><b>${plural(cf.length, 'scheduled shift')}</b> ${cf.length > 1 ? 'fall' : 'falls'} outside the requested hours. They stay on the schedule and get flagged if you approve.
       <ul>${cf.slice(0, 4).map(s => `<li>${fmtW(s.iso)}: ${hm(s.s)} – ${hm(s.e)}${s.role ? ` (${esc(s.role)})` : ''}</li>`).join('')}${cf.length > 4 ? `<li>+${cf.length - 4} more</li>` : ''}</ul></div></div>`);
     if (st === 'declined' && r.note) notes.push(`<div class="ta-note err"><i data-lucide="message-square-x"></i><div><b>Your note:</b> “${esc(r.note)}”</div></div>`);
     const sd = daysBetween(T, r.start);
@@ -1567,7 +1567,7 @@
         ${R.reason ? `<p style="margin:0 0 10px;font-size:13px"><span style="color:var(--a-muted)">Reason:</span> ${esc(R.reason)}</p>` : ''}
         ${iss.warn.map(w => `<div class="vnote warn" style="margin:0 0 10px"><i data-lucide="alert-triangle"></i><div>${w}</div></div>`).join('')}
         <div class="tv-rvlist">${wds.map(w => { const row = R.pat['p' + w], c = !sameRow(row, regularRow(CH.empId, wIso(w))); return `<div class="tv-rv ${c ? 'chg' : ''}"><b>${DAYS_FULL[w]}</b><span>${rangeShort(row)}${c ? ' <span class="vtag diff">Changed</span>' : ''}</span><span class="x">${rowHrs(row)}h</span></div>`; }).join('')}</div>
-        ${isMgr() ? (() => { const cf = shiftConflicts(CH.empId, days); return cf.length ? `<div class="vnote warn" style="margin:10px 0 0"><i data-lucide="alert-triangle"></i><div><b>${plural(cf.length, 'scheduled shift')}</b> fall outside these hours. They stay on the schedule and are flagged for review.<ul style="margin:4px 0 0;padding-left:18px">${cf.slice(0, 4).map(x => `<li>${fD(x.iso)}: ${hm(x.s)} – ${hm(x.e)}${x.role ? ` (${esc(x.role)})` : ''}</li>`).join('')}${cf.length > 4 ? `<li>+${cf.length - 4} more</li>` : ''}</ul></div></div>` : ''; })() : ''}
+        ${isMgr() ? (() => { const cf = shiftConflicts(CH.empId, days); return cf.length ? `<div class="vnote warn" style="margin:10px 0 0"><i data-lucide="alert-triangle"></i><div><b>${plural(cf.length, 'scheduled shift')}</b> ${cf.length > 1 ? 'fall' : 'falls'} outside these hours. They stay on the schedule and are flagged for review.<ul style="margin:4px 0 0;padding-left:18px">${cf.slice(0, 4).map(x => `<li>${fD(x.iso)}: ${hm(x.s)} – ${hm(x.e)}${x.role ? ` (${esc(x.role)})` : ''}</li>`).join('')}${cf.length > 4 ? `<li>+${cf.length - 4} more</li>` : ''}</ul></div></div>` : ''; })() : ''}
         <p style="font-size:12px;color:var(--a-muted);margin:12px 0 0">Regular hours for these days: ${regH} hrs a week. ${isMgr() ? `<b>No approval needed</b> — this takes priority over ${esc(EN())}’s regular hours on these dates as soon as you save. Regular availability itself doesn’t change.` : '<b>Nothing changes until your manager approves.</b>'}${!isMgr() && R.editId ? (isEff(byId(R.editId)) ? ' Until then, your <b>regular hours</b> apply on these dates instead of the current temporary hours.' : ' Updating sends it for review again.') : ''}</p>
       </div>
       <div class="tv-modal-f"><button type="button" class="vbtn" data-tvm="close">Back to editing</button><button type="button" class="vbtn primary" data-tvm="submit"><i data-lucide="${isMgr() ? 'check' : 'send'}"></i>${isMgr() ? (R.editId ? 'Save changes' : 'Assign now') : R.editId ? 'Update request' : 'Send request'}</button></div>

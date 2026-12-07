@@ -107,7 +107,7 @@
     /* notes */
     const notes = [];
     if (q.mgrUp) notes.push(`<div class="arq-note mgr"><i data-lucide="user-cog"></i><div>${esc(S.name.split(' ')[0])} already has an <b>upcoming change from ${fmt(q.mgrUp.eff)}</b> (${q.mgrUp.hrs} hrs/week, set by ${esc(q.mgrUp.by)}). Only one upcoming availability can exist, so approving this request <b>replaces</b> it.</div></div>`);
-    if (cf.length) notes.push(`<div class="arq-note warn"><i data-lucide="alert-triangle"></i><div><b>${cf.length} scheduled shift${cf.length > 1 ? 's' : ''}</b> fall outside the requested hours. They stay on the schedule and get flagged if you approve.
+    if (cf.length) notes.push(`<div class="arq-note warn"><i data-lucide="alert-triangle"></i><div><b>${cf.length} scheduled shift${cf.length > 1 ? 's' : ''}</b> ${cf.length > 1 ? 'fall' : 'falls'} outside the requested hours. They stay on the schedule and get flagged if you approve.
       <ul>${cf.slice(0, 4).map(s => `<li>${DAYS[s.dow]}, ${fmt(s.iso)}: ${tL(s.s)} – ${tL(s.e)} (${esc(s.role)})</li>`).join('')}${cf.length > 4 ? `<li>+${cf.length - 4} more</li>` : ''}</ul></div></div>`);
     if (q.reason) notes.push(`<div class="arq-note quote"><i data-lucide="message-square-quote"></i><div><b>${esc(S.name.split(' ')[0])}’s note:</b> <i>“${esc(q.reason)}”</i></div></div>`);
 
