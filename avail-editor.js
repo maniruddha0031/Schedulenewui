@@ -6,7 +6,7 @@
    Hour based: one bool[24] per day (same model as the rest of the app).
 
    AVED.mount(el, id, cfg)      cfg = { keys:[{k,w,today}], get(k), set(k,row), ref(k)|null,
-                                        mode:'time'|'drag', refShort, refLegend, onChange() }
+                                        mode:'time'|'drag'|'one', refShort, refLegend, onChange() }
    AVED.toolsHTML(id, cfg)      the "Select … / Reset to …" strip for the host's tool row
    AVED.reset(id)               forget selection (call when an edit starts)
    ===================================================================== */
@@ -82,6 +82,13 @@
     return `<div class="ae-seg" role="radiogroup" aria-label="${esc(label)} status">${[['on', 'Available'], ['all', 'All day'], ['off', 'Unavailable']].map(([v, t]) =>
       `<button type="button" role="radio" data-aest="${v}" aria-checked="${s === v}" class="${s === v ? 'on' : ''}">${s === v && v === 'on' ? '<i data-lucide="check"></i>' : ''}${t}</button>`).join('')}</div>`; };
   const slotIn = (i, a, b, label, rm) => `<span class="ae-slot"><input type="time" step="3600" data-aet="s" data-i="${i}" value="${hv(a)}" aria-label="${esc(label)} slot ${i + 1} start"><span class="to">to</span><input type="time" step="3600" data-aet="e" data-i="${i}" value="${hv(b)}" aria-label="${esc(label)} slot ${i + 1} end">${rm ? `<button type="button" class="ae-rm" data-aeact="rm" data-i="${i}" title="Remove this time slot" aria-label="Remove slot ${i + 1}"><i data-lucide="x"></i></button>` : ''}</span>`;
+  /* 12-hour pickers (8:00 AM … Midnight) — times snap to the hour, so a list is quicker than a time box
+     and shows AM/PM whatever the computer's clock setting is. Values stay "HH:00" like the time box. */
+  const tSel = (i, which, h, label) => {
+    const hs = which === 's' ? [...Array(24).keys()] : [...Array(24).keys()].map(x => x + 1);
+    return `<select class="ae-tsel" data-aet="${which}" data-i="${i}" aria-label="${esc(label)} slot ${i + 1} ${which === 's' ? 'start' : 'end'}">${hs.map(x => `<option value="${hv(x)}" ${x === h ? 'selected' : ''}>${x === 24 ? 'Midnight' : tLong(x)}</option>`).join('')}</select>`;
+  };
+  const slotSel = (i, a, b, label, rm) => `<span class="ae-slot">${tSel(i, 's', a, label)}<span class="to">to</span>${tSel(i, 'e', b, label)}${rm ? `<button type="button" class="ae-rm" data-aeact="rm" data-i="${i}" title="Remove this time slot" aria-label="Remove slot ${i + 1}"><i data-lucide="x"></i></button>` : ''}</span>`;
   const vsOf = (row, ref) => {
     if (!ref) return ['', ''];
     if (same(row, ref)) return ['Same', 'same'];
@@ -172,8 +179,44 @@
     </div>`;
   }
 
+  /* ---------------- 'one' — timeline + typed times on one screen (full-screen version) ----------------
+     Day | Availability (All day / Unavailable) | timeline (drag like the Drag view, dashed outline = the hours
+     you started from) | Hours available, one slot per line + "Add slot" | Total | apply-to-all, reset */
+  function oneRow(E, o) {
+    const c = E.cfg, row = c.get(o.k), ref = c.ref(o.k), s = status(row), rs = ranges(row), chg = changed(c, o.k), on = E.day === o.k;
+    const label = LB.title(o), [vs, vc] = vsOf(row, ref), add = addSlot(row);
+    const tg = (v, t) => `<button type="button" data-aest="${v}" aria-pressed="${s === v}" class="${s === v ? 'on' : ''}" title="${s === v ? 'Click again to go back to time slots' : ''}">${t}</button>`;
+    const addLn = (t, ic) => `<button type="button" class="ae-oadd ${ic ? 'ic' : ''}" data-aeact="add" ${add ? '' : 'disabled'} title="${add ? 'Adds another slot on a new line under this one' : 'No free hours left for another slot'}" aria-label="${t} for ${esc(label)}"><i data-lucide="plus"></i>${ic ? '' : t}</button>`;
+    const sub = [o.today ? 'Today' : '', chg ? '<em>Changed</em>' : ''].filter(Boolean);
+    return `<div class="ae-or ${chg ? 'chg' : ''}" data-aek="${o.k}">
+      <div class="ae-lbl"><b>${esc(label)}</b>${sub.map(x => `<small>${x}</small>`).join('')}</div>
+      <div class="ae-ost" role="group" aria-label="${esc(label)} availability">${tg('all', 'All day')}${tg('off', 'Unavailable')}</div>
+      <div class="ae-trk" data-aetrk="${o.k}">
+        ${chg && ref ? ranges(ref).map(([a, b]) => `<i class="ae-rf" style="left:${pct(a)};width:${pct(b - a)}"></i>`).join('') : ''}
+        ${rs.map(([a, b]) => `<div class="ae-blk ${on && E.blk === a ? 'on' : ''}" data-aeblk="${a}" style="left:${pct(a)};width:${pct(b - a)}" title="${tLong(a)} – ${tLong(b)} · drag the edges to resize"><i class="ae-hd s" data-edge="s"></i><span>${b - a >= 8 ? blockLabel(a, b) : b - a >= 2 ? `${tS(a)} – ${tS(b)}` : ''}</span><i class="ae-hd e" data-edge="e"></i></div>`).join('')}
+      </div>
+      <div class="ae-oslots">${s === 'on' ? rs.map(([a, b], i) => `<div class="ae-oline ${on && E.blk === a ? 'on' : ''}">${slotSel(i, a, b, label, rs.length > 1)}${i === rs.length - 1 ? addLn('Add slot', rs.length > 1) : ''}</div>`).join('')
+        : `<div class="ae-oline"><span class="ae-note">${s === 'all' ? 'Available all day' : 'Not available'}</span>${s === 'off' ? addLn('Add slot') : ''}</div>`}</div>
+      <div class="ae-otot"><b>${hrs(row) ? hrs(row) + ' hrs' : 'Off'}</b>${ref ? `<small class="ae-vs ${vc}">${vs === 'Same' ? 'No change' : vs}</small>` : ''}</div>
+      <div class="ae-oact">
+        <button type="button" class="ae-ib" data-aeact="toall" title="Apply ${esc(label)}’s hours to all days" aria-label="Apply ${esc(label)}’s hours to all days"><i data-lucide="copy"></i></button>
+        ${ref ? `<button type="button" class="ae-ib" data-aeact="reset" ${chg ? '' : 'disabled'} title="Back to ${c.own === false ? 'the' : 'your'} ${esc(c.refShort)} hours" aria-label="Reset ${esc(label)}"><i data-lucide="rotate-ccw"></i></button>` : ''}
+      </div>
+    </div>`;
+  }
+  function oneView(E) {
+    const c = E.cfg;
+    return `<div class="ae ae-one">
+      <div class="ae-oh"><span>Day</span><span>Availability</span>
+        <div class="ae-hrs">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => `<em class="${h === 24 ? 'end' : ''}" style="left:${pct(h)}">${tS(h)}</em>`).join('')}</div>
+        <span>Hours available</span><span class="r">Total</span><span></span></div>
+      <div class="ae-orows">${c.keys.map(o => oneRow(E, o)).join('')}</div>
+      <div class="ae-foot"><div class="ae-legend"><span><i class="sw av"></i>Available</span>${c.refShort ? `<span><i class="sw rf"></i>${esc(c.refLegend)} (shown on changed days)</span>` : ''}</div>${total(E)}</div>
+    </div>`;
+  }
+
   /* ---------------- paint / commit ---------------- */
-  function view(E) { return E.cfg.mode === 'drag' ? dragView(E) : timeView(E); }
+  function view(E) { return E.cfg.mode === 'drag' ? dragView(E) : E.cfg.mode === 'one' ? oneView(E) : timeView(E); }
   function paint(E) {
     E.el.innerHTML = view(E);
     const a = E.el.querySelector('[data-aeall]'); if (a) a.indeterminate = E.sel.size > 0 && E.sel.size < E.cfg.keys.length;
@@ -191,6 +234,14 @@
       E.el.querySelector('.ae-tl').innerHTML = tmp.querySelector('.ae-tl').innerHTML;
       const p = E.el.querySelector('.ae-pnl'), np = tmp.querySelector('.ae-pnl');
       ['.ae-ph', '.ae-cmp', '.ae-apply'].forEach(s => { const a = p.querySelector(s), b = np.querySelector(s); if (a && b) a.outerHTML = b.outerHTML; });
+    } else if (E.cfg.mode === 'one') {
+      E.el.querySelectorAll('.ae-or').forEach(r => {
+        const nr = tmp.querySelector(`.ae-or[data-aek="${r.dataset.aek}"]`); if (!nr) return;
+        if (!r.contains(ae)) { r.outerHTML = nr.outerHTML; return; }
+        r.className = nr.className;
+        ['.ae-lbl', '.ae-trk', '.ae-ost', '.ae-otot', '.ae-oact'].forEach(s => { r.querySelector(s).outerHTML = nr.querySelector(s).outerHTML; });
+      });
+      E.el.querySelector('.ae-foot').innerHTML = tmp.querySelector('.ae-foot').innerHTML;
     } else {
       E.el.querySelectorAll('.ae-tr').forEach(r => {
         const nr = tmp.querySelector(`.ae-tr[data-aek="${r.dataset.aek}"]`); if (!nr) return;
@@ -212,7 +263,7 @@
     const q = t.closest('[data-aeq]');
     if (q) { const v = q.dataset.aeq; E.sel = new Set(v === 'clear' ? [] : c.keys.filter(o => v === 'all' || (v === 'wd' ? o.w >= 1 && o.w <= 5 : o.w === 0 || o.w === 6)).map(o => o.k)); return commit(E); }
     const sb = t.closest('[data-aest]');
-    if (sb && k) { put(E, k, byStatus(E, k, sb.dataset.aest), true); return commit(E); }
+    if (sb && k) { let v = sb.dataset.aest; if (c.mode === 'one' && status(c.get(k)) === v) v = 'on'; put(E, k, byStatus(E, k, v), true); E.blk = null; return commit(E); }
     const dl = t.closest('[data-aeday]');
     if (dl) { const d = dl.dataset.aeday;
       if (e.shiftKey && d !== E.day) { E.also.has(d) ? E.also.delete(d) : E.also.add(d); }
@@ -233,6 +284,7 @@
       to.forEach(o => { if (o !== k) c.set(o, row.slice()); });
       toast(`${LB.title(keyO(E, k))}’s hours copied to ${to.length === c.keys.length ? 'every day' : (to.length - 1) + ' more day' + (to.length > 2 ? 's' : '')}`);
     }
+    else if (act === 'toall') { c.keys.forEach(o => { if (o.k !== k) c.set(o.k, row.slice()); }); toast(`${LB.title(keyO(E, k))}’s hours applied to all days`); }
     else if (act === 'apply') { const n = E.also.size; E.also.forEach(o => c.set(o, row.slice())); E.also.clear(); toast(`Applied to ${n + 1} days`); }
     commit(E);
   });
@@ -258,7 +310,7 @@
     if (e.key !== 'Delete' && e.key !== 'Backspace') return;
     if (e.target.closest && e.target.closest('input, textarea, select')) return;
     Object.values(ED).forEach(E => {
-      if (!E.cfg || E.cfg.mode !== 'drag' || E.blk === null || !E.el.isConnected || !E.el.offsetParent) return;
+      if (!E.cfg || (E.cfg.mode !== 'drag' && E.cfg.mode !== 'one') || E.blk === null || !E.el.isConnected || !E.el.offsetParent) return;
       const row = E.cfg.get(E.day), r = ranges(row).find(([a]) => a === E.blk); if (!r) return;
       e.preventDefault(); E.cfg.set(E.day, fill(row, r[0], r[1], false)); E.blk = null; commit(E);
     });
@@ -402,6 +454,7 @@
       return `<div class="ae-tools" data-aved="${id}">
         ${cfg.mode === 'time' ? `<span class="ae-sl">Select</span>${chip('all', 'All days')}${chip('wd', 'Weekdays')}${chip('we', 'Weekends')}${chip('clear', 'Clear')}<span class="ae-sep"></span>
           <span class="ae-hint">Type times in any row, or tick several days to give them the same hours in one go.</span>`
+          : cfg.mode === 'one' ? `<span class="ae-hint">Drag on the timeline or pick the times; both stay in step. Drag empty space to add hours, drag the edges to resize. Times snap to the hour.</span>`
           : `<span class="ae-hint">Click a day or a block to edit it in the panel on the right. Minutes snap to the hour.</span>`}
         ${cfg.refShort ? `<button type="button" class="ae-link" data-aeact="resetall" ${any ? '' : 'disabled'}><i data-lucide="rotate-ccw"></i>Reset to ${esc(cfg.refShort)}</button>` : ''}
       </div>`;

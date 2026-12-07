@@ -403,6 +403,7 @@
     if (S.mode !== 'edit') { $('avmTools').innerHTML = ''; return; }
     if (!window.AVED) { $('avmTools').innerHTML = ''; return; }
     const time = S.imode === 'time';
+    if (merged() === 'full') { $('avmTools').innerHTML = `<div class="v2-tools">${window.AVED ? AVED.toolsHTML('avm', edCfg()) : ''}</div>`; return; }
     $('avmTools').innerHTML = `<div class="v2-tools">
       <div class="v2-imode" role="tablist" aria-label="How to set hours">
         <button type="button" role="tab" data-imode="drag" aria-selected="${!time}"><i data-lucide="mouse-pointer-2"></i>Drag on grid</button>
@@ -414,7 +415,7 @@
     const ref = refInfo(), td = weekday(today()), fn = first(emp().name);
     return { keys: ORDER.map(d => ({ k: 'd' + d, w: d, today: d === td })),
       get: k => S.draft[+k.slice(1)], set: (k, r) => { S.draft[+k.slice(1)] = r; }, ref: k => ref ? ref.g[+k.slice(1)] : null,
-      mode: S.imode === 'time' ? 'time' : 'drag', refShort: ref ? ref.short : '',
+      mode: merged() === 'full' ? 'one' : S.imode === 'time' ? 'time' : 'drag', refShort: ref ? ref.short : '',
       refLegend: S.baseKey === 'req' ? `${fn}’s request` : S.baseKey === 'up' ? 'Upcoming hours' : 'Current hours', own: false,
       onChange: render };
   }

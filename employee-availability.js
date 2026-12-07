@@ -345,6 +345,7 @@
   function renderTools() {
     if (S.mode !== 'edit') { $('eaTools').innerHTML = ''; return; }
     const time = S.imode === 'time';
+    if (merged() === 'full') { $('eaTools').innerHTML = `<div class="v2-tools">${window.AVED ? AVED.toolsHTML('ea', edCfg()) : ''}</div>`; return; }
     $('eaTools').innerHTML = `<div class="v2-tools">
       <div class="v2-imode" role="tablist" aria-label="How to set hours">
         <button type="button" role="tab" data-imode="drag" aria-selected="${!time}"><i data-lucide="mouse-pointer-2"></i>Drag on grid</button>
@@ -356,7 +357,7 @@
     const ref = refInfo(), td = weekday(TODAY()), o = openReq();
     return { keys: ORDER.map(d => ({ k: 'd' + d, w: d, today: d === td })),
       get: k => S.draft[+k.slice(1)], set: (k, r) => { S.draft[+k.slice(1)] = r; }, ref: k => ref ? ref.g[+k.slice(1)] : null,
-      mode: S.imode === 'time' ? 'time' : 'drag', refShort: ref ? ref.short : '',
+      mode: merged() === 'full' ? 'one' : S.imode === 'time' ? 'time' : 'drag', refShort: ref ? ref.short : '',
       refLegend: S.baseKey === 'req' ? `Your ${o ? o.status : ''} request` : S.baseKey === 'mgr' ? 'Your manager’s upcoming hours' : 'Your regular hours',
       onChange: render };
   }
