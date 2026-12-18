@@ -2345,11 +2345,6 @@ td.shift-cell-selected .shiftBox { box-shadow: 0 0 0 2px #2563eb inset; }
                         </div>
                     </div>
                     
-                    <!-- Select mode (multi-select shifts for bulk editing) -->
-                    <button onclick="toggleSelectMode()" id="selectModeBtn" class="popover-btn" title="Select shifts to copy, move or delete in bulk">
-                        <i data-lucide="check-square" class="w-5 h-5 text-slate-400"></i> Select
-                    </button>
-
                     <!-- Manage Schedule (Create Schedule + Clear in one menu):
                          auto-create preference on top, then fill this week / AI scheduling, then Clear at the bottom -->
                     <div class="relative" id="createScheduleWrap">
@@ -9649,16 +9644,6 @@ body.select-mode #mainScheduleTable.day-q tr.empRow > td:not(:first-child) { cur
 </div>
 
 <!-- TOAST / INLINE NOTIFICATION STACK --><div id="toastContainer" style="position:fixed; top:88px; right:28px; z-index:9999; display:flex; flex-direction:column; gap:8px; max-width:380px;"></div>
-
-<!-- BULK ACTION BAR (shown when 1+ shifts are selected in Select mode) -->
-<div id="bulkActionBar" class="hidden items-center gap-3 bg-[#0b2545] text-white px-5 py-3 rounded-2xl shadow-2xl" style="position:fixed; z-index:850; bottom:28px; left:50%; transform:translateX(-50%);">
-    <span id="bulkSelectedCount" class="text-[13px] font-bold whitespace-nowrap">0 selected</span>
-    <div class="w-px h-5 bg-white/20"></div>
-    <button onclick="bulkCopySelected()" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy</button>
-    <button onclick="openBulkMoveMenu()" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors"><i data-lucide="move" class="w-3.5 h-3.5"></i> Move to...</button>
-    <button onclick="bulkDeleteSelected()" class="flex items-center gap-1.5 bg-red-500/90 hover:bg-red-500 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete</button>
-    <button onclick="clearBulkSelection()" class="text-white/60 hover:text-white transition-colors ml-1" title="Clear selection"><i data-lucide="x" class="w-4 h-4"></i></button>
-</div>
 
 <!-- PROFILE POPUP -->
 <div id="profilePopup" class="hidden fixed z-[9999] w-72 rounded-2xl overflow-hidden"
