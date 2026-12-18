@@ -254,6 +254,14 @@ table td:hover .addShift {
 .shift-kitchen { background:#f0fdf4; border-color:#86efac; color:#14532d; }
 .shift-cashier { background:#fff5f6; border-color:#fecdd3; color:#9f1239; }
 
+/* MULTI SHIFT CELL: the day's shifts stacked in one cell */
+.multi-stack { display: flex; flex-direction: column; gap: 3px; height: 100%; width: 100%; }
+.multi-stack .shiftBox { flex: 1 1 0; min-height: 0; height: auto; flex-direction: row; align-items: center; gap: 5px; padding: 2px 6px 2px 8px; }
+.multi-stack .shiftBox > .font-semibold { font-size: 10.5px; white-space: nowrap; flex-shrink: 0; }
+.multi-stack .shiftBox > .text-\[9px\] { font-size: 8px; min-width: 0; letter-spacing: 0; }
+.multi-stack .shift-actions { gap: 4px; }
+.multi-stack .action-icon { width: 18px; height: 18px; }
+.multi-stack .action-icon svg { width: 11px !important; height: 11px !important; }
 /* MULTI SHIFT CELL */
 .shift-multi{
     background: linear-gradient(135deg,#fef9c3,#fde68a);
@@ -1359,6 +1367,30 @@ body.density-compact .shiftBox.ua-mini > div:first-child { width: auto; flex: 1 
 .rpt-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--rc); opacity: 0; transition: opacity .15s; }
 .rpt-card:hover, .rpt-card:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--rc) 35%, #e2e8f0); box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--rc) 55%, transparent); }
 .rpt-card:hover::before, .rpt-card:focus-visible::before { opacity: 1; }
+/* day notes pop-up: Manager Notes / Broadcast Message */
+.dn-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; }
+.dn-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; margin-bottom: -1px; border: 1px solid transparent; border-radius: 10px 10px 0 0; font-size: 13px; font-weight: 600; color: #64748b; background: transparent; cursor: pointer; }
+.dn-tabs button:hover { color: #1e293b; }
+.dn-tabs button.on { color: #1d4ed8; background: #fff; border-color: #e2e8f0 #e2e8f0 #fff; }
+.dn-cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e2e8f0; color: #475569; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.dn-tabs button.on .dn-cnt { background: #2563eb; color: #fff; }
+.dn-list { min-height: 120px; max-height: 260px; overflow-y: auto; border: 1px solid #e2e8f0; border-top: 0; border-radius: 0 0 12px 12px; padding: 6px; }
+.dn-empty { height: 106px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #64748b; }
+.dn-item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border-radius: 9px; }
+.dn-item + .dn-item { border-top: 1px solid #f1f5f9; }
+.dn-item:hover { background: #f8fafc; }
+.dn-text { font-size: 13px; color: #1e293b; line-height: 1.4; word-wrap: break-word; }
+.dn-meta { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
+.dn-del { color: #cbd5e1; padding: 3px; border-radius: 6px; }
+.dn-item:hover .dn-del { color: #94a3b8; }
+.dn-del:hover { color: #dc2626 !important; background: #fef2f2; }
+.dn-input { flex: 1; height: 40px; border: 1px solid #cbd5e1; border-right: 0; border-radius: 10px 0 0 10px; padding: 0 12px; font-size: 13px; outline: none; }
+.dn-input:focus { border-color: #2563eb; box-shadow: inset 0 0 0 1px #2563eb; }
+.dn-add { display: inline-flex; align-items: center; gap: 5px; padding: 0 22px; border-radius: 0 10px 10px 0; background: #2563eb; color: #fff; font-size: 13px; font-weight: 700; }
+.dn-add:hover:not(:disabled) { background: #1d4ed8; }
+.dn-add:disabled { background: #93b4f5; cursor: not-allowed; }
+.header-icon-btn.has-notes { position: relative; }
+.header-icon-btn.has-notes::after { content: ''; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #2563eb; box-shadow: 0 0 0 2px #f8fafc; }
 /* reports without their own screen are listed but not clickable */
 .rpt-card.off { cursor: default; }
 .rpt-card.off:hover { transform: none; border-color: #e2e8f0; box-shadow: none; }
@@ -2611,18 +2643,28 @@ td.shift-cell-selected .shiftBox { box-shadow: 0 0 0 2px #2563eb inset; }
 
 <!-- DAILY NOTES MODAL -->
 <div id="dayNotesModal" class="hidden" style="position:fixed;z-index:10000;">
-    <div class="bg-white w-[450px] rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="animation: ppIn .14s ease-out;">
+    <div class="bg-white w-[500px] rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="animation: ppIn .14s ease-out;">
         <div class="h-14 flex items-center justify-between px-6 bg-[#0b2545] border-b border-[#1d3b6a]">
-            <h2 id="notesModalTitle" class="text-[15px] font-bold text-white">Daily Notes</h2>
+            <h2 id="notesModalTitle" class="text-[15px] font-bold text-white">Notes</h2>
             <button onclick="closeDayNotes()" class="text-white/60 hover:text-white transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <div class="p-6">
-            <label class="input-label">Notes for the day</label>
-            <textarea id="dayNotesInput" class="form-input h-32 resize-none" placeholder="Enter notes here..."></textarea>
-        </div>
-        <div class="h-14 border-t flex justify-end items-center px-6 gap-3 bg-slate-50">
-            <button onclick="closeDayNotes()" class="text-[13px] font-bold text-slate-500">Cancel</button>
-            <button onclick="saveDayNotes()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl text-[13px] font-bold transition-colors">Save Notes</button>
+        <div class="px-6 pt-4 pb-5">
+            <div class="flex items-center justify-between mb-4">
+                <div id="dnDate" class="text-[13px] font-bold text-slate-500 tracking-wide"></div>
+                <div class="flex items-center gap-2 text-slate-500">
+                    <i data-lucide="cloud" class="w-6 h-6 text-slate-400" style="fill:#cbd5e1"></i>
+                    <span class="text-[11.5px] leading-tight text-center">Weather forecast<br>not available</span>
+                </div>
+            </div>
+            <div class="dn-tabs" role="tablist">
+                <button type="button" data-t="mgr" onclick="dnTab('mgr')"><span class="dn-cnt" id="dnCntMgr">0</span> Manager Notes</button>
+                <button type="button" data-t="bc" onclick="dnTab('bc')"><span class="dn-cnt" id="dnCntBc">0</span> Broadcast Message</button>
+            </div>
+            <div id="dnList" class="dn-list"></div>
+            <div class="flex mt-4">
+                <input id="dnInput" class="dn-input" maxlength="300" autocomplete="off" oninput="dnSync()" onkeydown="if(event.key==='Enter') dnAdd()">
+                <button id="dnAddBtn" class="dn-add" onclick="dnAdd()" disabled><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add</button>
+            </div>
         </div>
     </div>
 </div>
@@ -4161,10 +4203,59 @@ function doClear() {
 }
 function closeCopyModal() { document.getElementById("copyModal").classList.add("hidden"); document.getElementById("copyModal").classList.remove("flex"); }
 
-/* NOTES FUNCTIONS */
-function openDayNotes(dayStr, ev) {
+/* NOTES FUNCTIONS — per day: Manager Notes (managers only) and Broadcast Message (sent to the team) */
+const DN_KEY = 'spDayNotes', DN_BY = 'Priya Sharma';
+let _dn = { date: null, tab: 'mgr' };
+const _dnIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function _dnAll() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(DN_KEY)); } catch (e) {}
+    if (!s) {   // a couple of sample notes in the demo week
+        s = { '2026-02-02': { mgr: [{ t: 'Truck delivery at 7 AM. Keep two people on prep until it is put away.', by: DN_BY, at: '2026-02-01T18:20' }], bc: [] },
+              '2026-02-04': { mgr: [], bc: [{ t: 'Team meeting at 3 PM in the back office. Please be on time.', by: DN_BY, at: '2026-02-02T09:10' }] } };
+        localStorage.setItem(DN_KEY, JSON.stringify(s));
+    }
+    return s;
+}
+function _dnDay(iso) { const s = _dnAll(); return s[iso] || { mgr: [], bc: [] }; }
+function _dnSave(iso, day) { const s = _dnAll(); s[iso] = day; localStorage.setItem(DN_KEY, JSON.stringify(s)); }
+function dayNoteCount(d) { const x = _dnDay(_dnIso(d)); return x.mgr.length + x.bc.length; }
+function _dnEsc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function _dnWhen(at) { const d = new Date(at); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function dnRender() {
+    const day = _dnDay(_dn.date), list = day[_dn.tab];
+    document.getElementById('dnCntMgr').innerText = day.mgr.length;
+    document.getElementById('dnCntBc').innerText = day.bc.length;
+    document.querySelectorAll('#dayNotesModal .dn-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === _dn.tab));
+    document.getElementById('dnList').innerHTML = list.length
+        ? list.map((n, i) => `<div class="dn-item"><div class="min-w-0 flex-1"><div class="dn-text">${_dnEsc(n.t)}</div>
+              <div class="dn-meta">${_dnEsc(n.by)} · ${_dnWhen(n.at)}${_dn.tab === 'bc' ? ' · Sent to the team' : ''}</div></div>
+              <button class="dn-del" title="Delete" onclick="dnDel(${i})"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>`).join('')
+        : `<div class="dn-empty">${_dn.tab === 'mgr' ? 'No Recent Notes Added.' : 'No Recent Broadcast Messages Added.'}</div>`;
+    const inp = document.getElementById('dnInput');
+    inp.placeholder = _dn.tab === 'mgr' ? 'Add a note for managers' : 'Write a message for the team';
+    dnSync(); lucide.createIcons();
+}
+function dnTab(t) { _dn.tab = t; dnRender(); document.getElementById('dnInput').focus(); }
+function dnSync() { document.getElementById('dnAddBtn').disabled = !document.getElementById('dnInput').value.trim(); }
+function dnAdd() {
+    const inp = document.getElementById('dnInput'), t = inp.value.trim(); if (!t) return;
+    const day = _dnDay(_dn.date); day[_dn.tab].unshift({ t, by: DN_BY, at: new Date().toISOString() }); _dnSave(_dn.date, day);
+    inp.value = ''; dnRender(); _dnMarkHeaders();
+    showToast(_dn.tab === 'mgr' ? 'Manager note added.' : 'Broadcast message sent to the team.', 'success');
+}
+function dnDel(i) { const day = _dnDay(_dn.date); day[_dn.tab].splice(i, 1); _dnSave(_dn.date, day); dnRender(); _dnMarkHeaders(); }
+function _dnMarkHeaders() {   // small dot on a day's notes icon when it has notes
+    document.querySelectorAll('.header-icon-btn[data-dn]').forEach(el => el.classList.toggle('has-notes', dayNoteCount(new Date(el.dataset.dn + 'T00:00')) > 0));
+}
+function openDayNotes(ci, ev) {
     if (ev) ev.stopPropagation();
-    document.getElementById("notesModalTitle").innerText = "Daily Notes - " + dayStr;
+    const d = new Date(activeDate.getFullYear(), activeDate.getMonth(), activeDate.getDate() - activeDate.getDay() + ci);
+    const wd = d.toLocaleDateString('en-US', { weekday: 'short' }), md = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    _dn = { date: _dnIso(d), tab: 'mgr' };
+    document.getElementById("notesModalTitle").innerText = `${wd} ${md}`;
+    document.getElementById("dnDate").innerText = `${wd.toUpperCase()} ${md}`;
+    document.getElementById("dnInput").value = '';
+    dnRender();
     const m = document.getElementById("dayNotesModal");
     m.classList.remove("hidden");
     _ppBackdrop(closeDayNotes);                       // same dim backdrop as the footer KPI pop-ups
@@ -4181,7 +4272,7 @@ function openDayNotes(dayStr, ev) {
     }
     document.addEventListener("keydown", _notesKey);
     lucide.createIcons();
-    setTimeout(() => document.getElementById("dayNotesInput").focus(), 0);
+    setTimeout(() => document.getElementById("dnInput").focus(), 0);
 }
 function _notesKey(e) { if (e.key === "Escape") closeDayNotes(); }
 function closeDayNotes() {
@@ -4189,9 +4280,6 @@ function closeDayNotes() {
     const bd = document.getElementById("ppBackdrop"); if (bd) bd.style.display = "none";
     document.querySelectorAll(".pp-src").forEach(x => x.classList.remove("pp-src"));
     document.removeEventListener("keydown", _notesKey);
-}
-function saveDayNotes() {
-    closeDayNotes();
 }
 
 /* CHART FUNCTIONS */
@@ -5017,33 +5105,10 @@ function closeMultishiftPopup() {
     document.getElementById("multishiftPopup").classList.add("hidden");
 }
 
-function buildMultiShift(){
-    return `
-    <div class="shiftBox shift-multi" draggable="true">
-
-        <div class="font-semibold text-[11px] leading-tight">
-            MULTI SHIFT
-        </div>
-
-        <div class="shift-actions">
-            <div class="action-icon info" onclick="openMultishiftPopup(event)">
-                <i data-lucide="info" class="w-3.5 h-3.5"></i>
-            </div>
-
-            <div class="action-icon" onclick="openAssignModal(this)">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-            </div>
-
-            <div class="action-icon" onclick="deleteShift(event)">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </div>
-
-            <div class="action-icon" onclick="openAlertFromShift(event)">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ef4444" style="width:16px;height:16px;flex-shrink:0;"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd"/></svg>
-            </div>
-        </div>
-
-    </div>`;
+function buildMultiShift(empId = null, colIdx = null){
+    // two shifts on the same day: show both in the cell, one above the other
+    const shifts = [["Cashier", "08:00 - 12:00", false], ["Line Cook", "16:00 - 20:00", false]];
+    return `<div class="multi-stack">${shifts.map(([role, time, br]) => buildShift(role, null, time, br, false, false, empId, colIdx)).join('')}</div>`;
 }
 
 // Row density (Comfortable / Compact) — remembered per browser
@@ -5091,8 +5156,9 @@ function renderScheduleTable(list=employeeData){
             return {
                 label: d,
                 date: dateDisplay,
-                fullLabel: `${d} ${dateDisplay}`
-            }; 
+                fullLabel: `${d} ${dateDisplay}`,
+                d: dd
+            };
         });
 
         const wrapWidth = document.getElementById("tableScrollContainer").clientWidth;
@@ -5150,7 +5216,7 @@ function renderScheduleTable(list=employeeData){
                         ${c.label} <span class="font-semibold text-[16px] text-slate-500">${c.date}</span>
                     </div>
                     <div class="flex gap-1">
-                        <div class="header-icon-btn" onclick="openDayNotes('${c.fullLabel}', event)"><i data-lucide="file-text"></i></div>
+                        <div class="header-icon-btn${dayNoteCount(c.d) ? ' has-notes' : ''}" data-dn="${_dnIso(c.d)}" title="Manager notes and broadcast messages" onclick="openDayNotes(${ci}, event)"><i data-lucide="file-text"></i></div>
                         <div class="header-icon-btn chart-icon-btn" onclick="event.stopPropagation(); openChartView('${c.fullLabel}')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="13" width="5" height="9" rx="1"/><rect x="9.5" y="8" width="5" height="14" rx="1"/><rect x="17" y="3" width="5" height="19" rx="1"/></svg></div>
                     </div>
                 </div>
@@ -5362,7 +5428,7 @@ html += `<tr class="empRow" data-emp-id="${emp.id}">
 
     </div>`;
 } else if (emp.id === 0 && colIdx === 1) {
-                    cellContent = buildMultiShift();
+                    cellContent = buildMultiShift(emp.id, colIdx);
                 } else if (isFullUnavail) {
                     cellContent = `<div class="unavailable-cell" title="Employee is unavailable on this day">Unavailable</div>`;
                 } else if (partial && colIdx === 4) {
