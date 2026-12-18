@@ -1359,6 +1359,10 @@ body.density-compact .shiftBox.ua-mini > div:first-child { width: auto; flex: 1 
 .rpt-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--rc); opacity: 0; transition: opacity .15s; }
 .rpt-card:hover, .rpt-card:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--rc) 35%, #e2e8f0); box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--rc) 55%, transparent); }
 .rpt-card:hover::before, .rpt-card:focus-visible::before { opacity: 1; }
+/* reports without their own screen are listed but not clickable */
+.rpt-card.off { cursor: default; }
+.rpt-card.off:hover { transform: none; border-color: #e2e8f0; box-shadow: none; }
+.rpt-card.off:hover::before { opacity: 0; }
 .rpt-ic { width: 64px; height: 64px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--rc); background: linear-gradient(135deg, color-mix(in srgb, var(--rc) 16%, #fff), color-mix(in srgb, var(--rc) 6%, #fff)); border: 1px solid color-mix(in srgb, var(--rc) 18%, #fff); }
 .rpt-ic-sm { width: 40px; height: 40px; border-radius: 11px; }
 .rpt-name { font-size: 16.5px; font-weight: 700; color: #0f172a; line-height: 1.3; }
@@ -8634,7 +8638,7 @@ const RPTS = [
     { id: 'schedule', name: 'Schedule Report', desc: "Generate Schedule Reports to print your site's schedule.", cat: 'Schedule', icon: 'clipboard-list', color: '#2563eb', freq: 'Weekly' },
     { id: 'coverage', name: 'Daily Coverage Report', desc: 'See if you have the right amount of staff scheduled for every hour of the day.', cat: 'Schedule', icon: 'layout-dashboard', color: '#ea580c', freq: 'Daily', live: true },
     { id: 'weekly', name: 'Weekly Schedule Summary Report', desc: 'Scheduled hours, labor cost and coverage for each day of the week in one summary.', cat: 'Schedule', icon: 'calendar-range', color: '#7c3aed', freq: 'Weekly' },
-    { id: 'timeoff', name: 'Time Off Report', desc: "Track and take action on your employees' time off requests.", cat: 'Time & Attendance', icon: 'calendar-x', color: '#db2777', freq: 'Any range', live: true },
+    { id: 'timeoff', name: 'Time Off Report', desc: "Track and take action on your employees' time off requests.", cat: 'Time & Attendance', icon: 'calendar-x', color: '#db2777', freq: 'Any range' },
     { id: 'monthly', name: 'Monthly Schedule Report', desc: "Generate Monthly Schedule Reports to print your site's schedule.", cat: 'Schedule', icon: 'calendar-days', color: '#0891b2', freq: 'Monthly' },
     { id: 'notes', name: 'Notes and Broadcast Report', desc: 'Print the manager notes and broadcast messages sent to the team.', cat: 'Communication', icon: 'megaphone', color: '#d97706', freq: 'Any range' },
     { id: 'cert', name: 'Employee Certification Report', desc: 'Print employee certifications with their status and expiry dates.', cat: 'Employee', icon: 'badge-check', color: '#059669', freq: 'Current' },
@@ -8642,8 +8646,11 @@ const RPTS = [
     { id: 'timeloss', name: 'Employee Time Loss Report', desc: 'Late clock-ins, early outs and missed punches compared with the schedule.', cat: 'Time & Attendance', icon: 'timer-off', color: '#dc2626', freq: 'Weekly' },
 ];
 function renderReports() {
+    // only reports with their own screen (live) open; the rest are listed but not clickable
     document.getElementById('rptGrid').innerHTML = RPTS.map(r => `
-        <div class="rpt-card" style="--rc:${r.color}" onclick="openReport('${r.id}')" tabindex="0" onkeydown="if(event.key==='Enter') openReport('${r.id}')">
+        ${r.live
+            ? `<div class="rpt-card" style="--rc:${r.color}" onclick="openReport('${r.id}')" tabindex="0" onkeydown="if(event.key==='Enter') openReport('${r.id}')">`
+            : `<div class="rpt-card off" style="--rc:${r.color}" aria-disabled="true">`}
             <div class="flex items-center gap-5">
                 <span class="rpt-ic"><i data-lucide="${r.icon}" class="w-7 h-7"></i></span>
                 <div class="min-w-0 flex-1">
@@ -8675,6 +8682,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#reports') 
 let _rptGen = null;
 function openReport(id) {
     const r = RPTS.find(x => x.id === id);
+    if (!r || !r.live) return;
     if (id === 'coverage') { closeReports(); openDailyCoverage(); return; }
     if (id === 'timeoff') { openTimeoffReport(); return; }
     _rptGen = { r, range: r.freq === 'Monthly' ? 'month' : r.freq === 'Daily' ? 'today' : 'week', format: 'PDF' };
